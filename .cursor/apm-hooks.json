@@ -1,4 +1,23 @@
 {
+  "afterFileEdit": [
+    {
+      "command": ".cursor/hooks/common-hooks-cursor/scripts/prettier.sh",
+      "timeout": 120,
+      "_apm_source": "y-miyazaki/config/.apm/packages/common-hooks-cursor"
+    },
+    {
+      "command": ".cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh",
+      "timeout": 120,
+      "_apm_source": "y-miyazaki/config/.apm/packages/shell-script-hooks-cursor"
+    }
+  ],
+  "beforeSubmitPrompt": [
+    {
+      "command": ".cursor/hooks/common-hooks-cursor/scripts/gitleaks_prompt.sh",
+      "timeout": 30,
+      "_apm_source": "y-miyazaki/config/.apm/packages/common-hooks-cursor"
+    }
+  ],
   "stop": [
     {
       "command": ".cursor/hooks/common-hooks-cursor/scripts/actionlint.sh",
@@ -49,25 +68,6 @@
       "command": ".cursor/hooks/shell-script-hooks-cursor/scripts/shellcheck.sh",
       "timeout": 120,
       "_apm_source": "y-miyazaki/config/.apm/packages/shell-script-hooks-cursor"
-    }
-  ],
-  "afterFileEdit": [
-    {
-      "command": ".cursor/hooks/common-hooks-cursor/scripts/prettier.sh",
-      "timeout": 120,
-      "_apm_source": "y-miyazaki/config/.apm/packages/common-hooks-cursor"
-    },
-    {
-      "command": ".cursor/hooks/shell-script-hooks-cursor/scripts/shfmt.sh",
-      "timeout": 120,
-      "_apm_source": "y-miyazaki/config/.apm/packages/shell-script-hooks-cursor"
-    }
-  ],
-  "beforeSubmitPrompt": [
-    {
-      "command": ".cursor/hooks/common-hooks-cursor/scripts/gitleaks_prompt.sh",
-      "timeout": 30,
-      "_apm_source": "y-miyazaki/config/.apm/packages/common-hooks-cursor"
     }
   ]
 }

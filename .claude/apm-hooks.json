@@ -1,4 +1,28 @@
 {
+  "PostToolUse": [
+    {
+      "matcher": "Edit|Write",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/prettier.sh\"",
+          "timeout": 120
+        }
+      ],
+      "_apm_source": "y-miyazaki/config/.apm/packages/common-hooks-claude"
+    },
+    {
+      "matcher": "Edit|Write",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh\"",
+          "timeout": 120
+        }
+      ],
+      "_apm_source": "y-miyazaki/config/.apm/packages/shell-script-hooks-claude"
+    }
+  ],
   "Stop": [
     {
       "matcher": "*",
@@ -105,30 +129,6 @@
         {
           "type": "command",
           "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/shell-script-hooks-claude/scripts/shellcheck.sh\"",
-          "timeout": 120
-        }
-      ],
-      "_apm_source": "y-miyazaki/config/.apm/packages/shell-script-hooks-claude"
-    }
-  ],
-  "PostToolUse": [
-    {
-      "matcher": "Edit|Write",
-      "hooks": [
-        {
-          "type": "command",
-          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/common-hooks-claude/scripts/prettier.sh\"",
-          "timeout": 120
-        }
-      ],
-      "_apm_source": "y-miyazaki/config/.apm/packages/common-hooks-claude"
-    },
-    {
-      "matcher": "Edit|Write",
-      "hooks": [
-        {
-          "type": "command",
-          "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/shell-script-hooks-claude/scripts/shfmt.sh\"",
           "timeout": 120
         }
       ],
