@@ -7,13 +7,13 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-aws
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/aws
   is_virtual: true
   package_type: apm_package
-  content_hash: sha256:f5ab5f16267f93172f032a874850be40822a2f6fdfb95daf0d50f3c7e386e366
+  content_hash: sha256:29c0d960ef2a32df33f79200b3e3e973b552e035249654cbe1c993a5c283ad55
   declared_license: Apache-2.0
   carried_licenses:
   - path: LICENSE
@@ -22,8 +22,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-common
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/common
   is_virtual: true
@@ -407,8 +407,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: common-hooks-claude
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 2.0.0
   virtual_path: .apm/packages/common-hooks-claude
   is_virtual: true
@@ -444,8 +444,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: common-hooks-cursor
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 2.0.0
   virtual_path: .apm/packages/common-hooks-cursor
   is_virtual: true
@@ -481,8 +481,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-github
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/github
   is_virtual: true
@@ -1075,8 +1075,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-github-actions
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/github-actions
   is_virtual: true
@@ -1274,8 +1274,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-go
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/go
   is_virtual: true
@@ -1501,8 +1501,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: go-hooks-claude
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/go-hooks-claude
   is_virtual: true
@@ -1524,8 +1524,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: go-hooks-cursor
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/go-hooks-cursor
   is_virtual: true
@@ -1547,8 +1547,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-repo-maintenance
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/repo-maintenance
   is_virtual: true
@@ -2554,8 +2554,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: config-shell-script
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/shell-script
   is_virtual: true
@@ -2785,8 +2785,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: shell-script-hooks-claude
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/shell-script-hooks-claude
   is_virtual: true
@@ -2808,8 +2808,8 @@ dependencies:
 - repo_url: y-miyazaki/config
   name: shell-script-hooks-cursor
   host: github.com
-  resolved_commit: 1e236bd61359d4d7f84b3e4ae96e8ebf6245040c
-  resolved_ref: v1.11.5
+  resolved_commit: cba7236fc535b7a3279700a585aa6f5889a72b84
+  resolved_ref: v1.11.6
   version: 1.0.0
   virtual_path: .apm/packages/shell-script-hooks-cursor
   is_virtual: true
@@ -14411,7 +14411,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:7818e24652b14a479e215b30dc05c48d770440f084c5d07b0f0aece6b17f8c4e
+  content_hash: sha256:4a4046a5be8654d46b969dba5048131b2a3fcb0721de763db8f9344f76bbfc33
 - kind: uri
   target: mcp
   value: aws-knowledge-mcp-server
@@ -14483,7 +14483,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:7818e24652b14a479e215b30dc05c48d770440f084c5d07b0f0aece6b17f8c4e
+  content_hash: sha256:4a4046a5be8654d46b969dba5048131b2a3fcb0721de763db8f9344f76bbfc33
 - kind: uri
   target: mcp
   value: aws-knowledge-mcp-server
@@ -14561,7 +14561,7 @@ mcp_configs:
     name: aws-documentation-mcp-server
     transport: stdio
     args:
-    - awslabs.aws-documentation-mcp-server==1.2.6
+    - awslabs.aws-documentation-mcp-server==1.2.7
     registry: false
     command: uvx
   aws-knowledge-mcp-server:

@@ -185,6 +185,7 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
    mkdir -p .devcontainer
    mkdir -p env/common/tmp/gh
    touch env/common/tmp/.gitconfig
+   cp -p .vscode/settings-example.json .vscode/settings.json
    cp -p env/example/.devcontainer/cursor/devcontainer.json .devcontainer/devcontainer.json
    ```
 
