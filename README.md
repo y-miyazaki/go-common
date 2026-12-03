@@ -163,7 +163,7 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
 
 #### Requirements
 
-- [Visual Studio Code](https://code.visualstudio.com/)
+- [Grok Build](https://grok.com/product/download#build)
   - [Extension: Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
 - Docker (choose one of the following options):
   - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (recommended for Windows/macOS)
