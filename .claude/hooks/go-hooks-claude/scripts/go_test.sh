@@ -8,6 +8,7 @@
 #        Receives hook event JSON via stdin.
 #
 # Design Rules:
+#   - Also report changed non-test Go files whose directory has no changed *_test.go
 #   - Exit 0 if tool not found or no changed files (silent skip)
 #   - Call report_failure on test failure (agent-aware error signal)
 #   - Skip (exit 0) once the same working-tree state was reported HOOK_BLOCK_LIMIT times
@@ -83,6 +84,59 @@ function get_changed_dirs {
             git ls-files --others --exclude-standard -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
         } | awk 'NF' | sort -u
     ) | sort -u
+}
+
+#######################################
+# find_unpaired_go_files: Collect changed Go source files with no changed test file
+#
+# Description:
+#   A changed non-test .go file is unpaired when no *_test.go file in the same directory
+#   changed too (working tree, index, or untracked). Removed files, testdata, vendor,
+#   doc.go, generated files (*.pb.go, *_gen.go, zz_generated*), main.go and files tagged
+#   //go:build ignore are skipped. The check is opt-in: it runs only when GO_TEST_PAIRING=1.
+#   Each git command is guarded with || true to prevent pipefail from terminating the script.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Unpaired file paths to stdout, one per line
+#
+# Returns:
+#   0 on success
+#
+# Usage:
+#   mapfile -t unpaired < <(find_unpaired_go_files)
+#
+#######################################
+function find_unpaired_go_files {
+    local path dir name
+    local changed
+    changed=$(
+        {
+            git diff --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
+            git diff --cached --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
+            git ls-files --others --exclude-standard -- '*.go' 2> /dev/null || true
+        } | awk 'NF' | sort -u
+    )
+    local test_dirs
+    test_dirs=$(printf '%s\n' "${changed}" | grep '_test\.go$' | xargs -r -n1 dirname | sort -u || true)
+    while IFS= read -r path; do
+        [[ -z ${path} || ! -f ${path} ]] && continue
+        name="${path##*/}"
+        dir=$(dirname "${path}")
+        case "/${dir}/" in
+            */testdata/* | */vendor/*) continue ;;
+        esac
+        case "${name}" in
+            *_test.go | doc.go | main.go | *.pb.go | *_gen.go | zz_generated*) continue ;;
+        esac
+        head -n 20 "${path}" | grep -qE '^//go:build[[:space:]]+ignore' && continue
+        grep -qxF -- "${dir}" <<< "${test_dirs}" || printf '%s\n' "${path}"
+    done <<< "${changed}"
 }
 
 #######################################
@@ -709,6 +763,8 @@ function main {
 
     local fails=0
     local output=""
+    local unpaired=""
+    [[ ${GO_TEST_PAIRING:-0} != 1 ]] || unpaired=$(find_unpaired_go_files)
     for mod_root in "${module_roots[@]}"; do
         [[ -n $mod_root && -d $mod_root ]] || continue
         local rel_mod="${mod_root#"$root"/}"
@@ -732,8 +788,14 @@ function main {
         }
     done
 
+    if [[ -n $unpaired ]]; then
+        fails=$((fails + 1))
+        output+="=== Changed Go files without a changed *_test.go in the same directory ==="$'\n'
+        output+="${unpaired}"$'\n'"Add or update tests, or explain why none apply."$'\n'
+    fi
+
     if [[ $fails -gt 0 ]]; then
-        report_failure "go test failed in changed Go packages:
+        report_failure "go test failed or tests are missing in changed Go packages:
 ${output}"
     fi
 
