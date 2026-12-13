@@ -1,24 +1,18 @@
 # Global / Base (G)
 
-**G-01 (MUST): No API keys/passwords/tokens in source**
+**G-01 (MUST): No secrets or production identifiers in source, logs, or fixtures**
 
-Check: Are API keys, passwords, and tokens not embedded in source code?
+Check: Are API keys, passwords, tokens, and production identifiers absent from source, logs, and test fixtures or table rows?
 Why: Embedded secrets cause security breaches, credential leakage, audit violations
-Fix: Use environment variables or AWS Secrets Manager, remove constants
+Fix: Remove the values; use obvious placeholders in examples and fixtures, and load real secrets from the environment or a secret manager (in tests, only in gated integration tests)
 
-**G-02 (SHOULD): Keep init() free of I/O, panics, and heavy side effects**
-
-Check: Does init() avoid panics, external I/O, and non-trivial side effects? Is it minimal and deterministic?
-Why: Complex init() hides initialization failures, causes unpredictable startup order across packages, and makes unit testing difficult
-Fix: Limit init() to simple variable assignments; move complex initialization to explicit constructors or main()
-
-**G-03 (SHOULD): Prefer types whose zero value is usable**
+**G-02 (SHOULD): Prefer types whose zero value is usable**
 
 Check: Are types designed so their zero value is a valid and useful state where possible? (Types requiring mandatory initialization such as DB clients or config structs are exempt when documented.)
 Why: Types with unusable zero values require mandatory initialization guards and cause subtle nil-dereference bugs when forgotten
 Fix: Design structs so the zero value represents a valid empty state (e.g., sync.Mutex zero value is an unlocked mutex); document when zero value is not valid
 
-**G-04 (SHOULD): Copy slices/maps at API boundaries**
+**G-03 (SHOULD): Copy slices/maps at API boundaries**
 
 Check: Are slices and maps copied when accepting from or returning to external callers?
 Why: Shared references to slices/maps allow external callers to mutate internal state, violating encapsulation and causing hard-to-reproduce data corruption

@@ -100,11 +100,11 @@ On Go before 1.22, large rows, or gocritic `rangeValCopy`, use `for i := range t
 
 Apply only when the **package** has adopted the tool. Do not mix testify with the default stdlib plus go-cmp stack (CONS-01).
 
-| Tool              | When to use                                      | Rule                                         |
-| ----------------- | ------------------------------------------------ | -------------------------------------------- |
-| testify `require` | package already uses testify                     | `require` only, never `assert`               |
-| mockery + gomock  | call count, order, or arguments are the behavior | keep consumer interfaces small (1–3 methods) |
-| hand-written stub | default doubles                                  | `func` fields on `stub<Role>`                |
+| Tool              | When to use                                      | Rule                                                                            |
+| ----------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| testify `require` | package already uses testify                     | `require` only, never `assert`                                                  |
+| mockery + gomock  | call count, order, or arguments are the behavior | keep consumer interfaces focused (see CODE-01 in companion Go rules, stem `go`) |
+| hand-written stub | default doubles                                  | `func` fields on `stub<Role>`                                                   |
 
 ## Guidelines
 
@@ -172,22 +172,14 @@ Apply only when the **package** has adopted the tool. Do not mix testify with th
 - TEST-02 (SHOULD): Design testable APIs; inject time and rand through interfaces or function fields
 - TEST-03 (SHOULD): Stub external deps through consumer interfaces (see STUB/MOCK)
 - TEST-04 (SHOULD): Share helpers and fixtures in `testing_test.go` or package test helpers — not production code
-- TEST-05 (SHOULD): Isolate integration tests with `//go:build integration` (see BOUND-03)
-- TEST-06 (SHOULD): Call `t.Helper()` as the first statement in every test helper function
-- TEST-07 (SHOULD): Keep one assertion stack per package; match sibling `*_test.go` layout (see CONS-01)
+- TEST-05 (SHOULD): Isolate integration tests with `//go:build integration` when the repository already uses that tag (see BOUND-03)
+- TEST-06 (SHOULD): Keep one assertion stack per package; match sibling `*_test.go` layout (see CONS-01)
 
 ### Test Anti-Patterns (TAP)
 
-- TAP-01 (SHOULD): One `Test*` function per table row when a table-driven loop would suffice
-- TAP-02 (SHOULD): Mixing testify `require`/`assert` with the default stdlib plus go-cmp stack in the same package
-- TAP-03 (SHOULD): Using `testify/assert` (non-fatal) in table-driven subtests
-- TAP-04 (MUST): Inline `errors.New` in test bodies (`err113`)
-- TAP-05 (SHOULD): Copying large table rows with `for _, tt := range tests` when gocritic `rangeValCopy` is enabled
-- TAP-06 (MUST): Split `*_test.go` files named without the source stem prefix
-- TAP-07 (SHOULD): Disabling revive or golangci as a whole on `*_test.go`
-- TAP-08 (SHOULD): Adding `//revive:disable:comments-density` when that rule is not enabled on tests
-- TAP-09 (SHOULD): Refactoring production code solely to inject mocks unless a test already justifies the seam
-- TAP-10 (MUST): Real credentials, tokens, or production identifiers in fixtures
+- TAP-01 (SHOULD): Using `testify/assert` (non-fatal) in table-driven subtests
+- TAP-02 (SHOULD): Disabling revive or golangci as a whole on `*_test.go`
+- TAP-03 (SHOULD): Refactoring production code solely to inject mocks unless a test already justifies the seam
 
 ### Code Modification Guidelines
 
@@ -201,9 +193,3 @@ Operational notes:
 - Target meaningful coverage on new behavior.
 
 On-demand validation: see go-validation skill SKILL.md.
-
-## Security Guidelines
-
-- Do not embed real credentials, tokens, or production identifiers in fixtures. Use obvious placeholders.
-- Validate external inputs in test helpers and table rows; do not pass untrusted strings into production parsers without boundary cases.
-- Do not log or print sensitive values in failure messages; redact tokens and identifiers in `t.Fatalf` output.

@@ -8,7 +8,7 @@ Fix: Add TestXxx functions in `*_test.go` next to the package under test; cover 
 
 **TEST-01 (SHOULD): Prefer table-driven tests with subtests and edges**
 
-Check: Are []struct format table-driven tests, subtests, and edge cases covered?
+Check: Are []struct format table-driven tests, subtests, and edge cases covered, rather than separate top-level `Test*` functions for cases that share setup and differ only by inputs?
 Why: Duplicate test cases and Go idiom violations cause test omissions, increased maintenance cost
 Fix: []struct format table-driven, use subtests, cover edge cases
 
@@ -32,23 +32,17 @@ Fix: Separate testing_test.go, common helper functions, fixture management
 
 **TEST-05 (SHOULD): Isolate integration tests with build tags**
 
-Check: Are build tags separated, // +build integration, and parallel execution configured?
+Check: When the repository already uses an integration build tag, are integration tests separated with a `//go:build integration` constraint, and is parallel execution configured?
 Why: Mixed unit/integration tests and long execution time delay CI/CD, feedback
-Fix: Separate build tags, // +build integration, configure parallel execution
+Fix: Add `//go:build integration` to integration test files when the repository already uses that tag (not the legacy `// +build` form), configure parallel execution
 
-**TEST-06 (SHOULD): Call t.Helper() first in test helpers**
-
-Check: Do test helper functions call t.Helper() as their first statement?
-Why: Without t.Helper(), test failure line numbers point to the helper function body rather than the test call site, making failures harder to trace and diagnose
-Fix: Add t.Helper() as the first line of every test helper function that calls t.Fatal/t.Error/t.Log
-
-**TEST-07 (SHOULD): Keep one assertion stack per package; match sibling tests**
+**TEST-06 (SHOULD): Keep one assertion stack per package; match sibling tests**
 
 Check: Does the package use one assertion stack (default stdlib plus go-cmp, or testify at package scope) and match sibling *_test.go layout?
 Why: Mixed assertion or mock styles in the same package increase review cost and produce inconsistent failure output
 Fix: Default to stdlib `t.Fatalf`/`t.Errorf` plus go-cmp for complex compares; adopt testify `require` or mockery/gomock only at package scope and match existing suite style
 
-**TEST-08 (MUST): Prefix every \*_test.go filename with the source stem under test**
+**TEST-07 (MUST): Prefix every \*_test.go filename with the source stem under test**
 
 Check: Does every `*_test.go` file name start with the stem of the production file it tests (for example `parser.go` → `parser_test.go` or `parser_error_test.go`)?
 Why: Unrelated split names (`error_test.go`, `helpers_test.go`) hide which source file a suite covers and make navigation harder during review

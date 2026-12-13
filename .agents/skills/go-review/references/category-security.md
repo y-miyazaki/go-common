@@ -2,7 +2,7 @@
 
 **SEC-01 (SHOULD): Validate inputs; ban string-concat SQL**
 
-Check: Are input validation, prepared statements, and sanitization implemented?
+Check: Are input validation, prepared statements, and sanitization implemented, with no SQL built by concatenating untrusted input?
 Why: Unvalidated input and SQL string concatenation enable SQL injection, XSS attacks, data tampering
 Fix: Mandatory prepared statements, implement validation, implement sanitization
 
@@ -23,9 +23,3 @@ Fix: Mandatory authentication for all endpoints, JWT signature verification, RBA
 Check: Are sensitive information masking functions and password/token masking present?
 Why: Logging passwords and tokens causes credential leakage, GDPR violations
 Fix: Implement sensitive information masking functions, structured logging, log rotation
-
-**SEC-05 (SHOULD): Least privilege; no production debug; explicit CORS**
-
-Check: Are least privilege principle, production debug disabled, and explicit CORS settings present?
-Why: Insecure defaults cause security breaches, increased attack success rate
-Fix: Least privilege principle, disable production debug, explicit CORS settings
