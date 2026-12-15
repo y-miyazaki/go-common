@@ -3,22 +3,33 @@ name: go-validation
 description: >-
   Validate Go formatting, linting, tests, and vulnerabilities for maintainable and secure code delivery.
   Use when committing Go changes, running CI validation, or debugging failing checks in repositories.
-argument-hint: "[path] [--fix] [--changed-only] [--skip-tests] [--verbose] [--dry-run]"
+argument-hint: "[paths or globs] [--fix] [--changed-only] [--skip-tests] [--quiet] [--verbose] [--dry-run]"
 license: Apache-2.0
 metadata:
   author: y-miyazaki
-  version: "1.0.2"
+  version: "1.1.0"
 ---
 
 ## Input
 
-- Go path or directory (optional): without one, the script targets the caller's current working directory, so pass an explicit path when the working directory is not the project
+| Argument         | Required | Values                                                                 | Default                          |
+| ---------------- | -------- | ---------------------------------------------------------------------- | -------------------------------- |
+| `paths or globs` | No       | Directories, `.go` files, or `./...`; repeatable; the shell expands globs | The caller's current working directory |
+| `--fix` | No       | Flag                                                                   | Off (read-only)                  |
+| `--changed-only` | No       | Flag                                                                   | Off                              |
+| `--skip-tests` | No       | Flag                                                                   | Off                              |
+| `--quiet` | No       | Flag                                                                   | Off                              |
+| `--verbose` | No       | Flag                                                                   | Off                              |
+| `--dry-run` | No       | Flag                                                                   | Off                              |
+
+- Paths: a directory is checked recursively and a `.go` file selects its package only; paths may lie in different Go modules (each module is checked from its root); a path that does not exist, or a file that is not `.go`, is an error. Pass an explicit path when the working directory is not the project
 - Validation script (required): `scripts/validate.sh` (path relative to the go-validation skill directory; the caller's working directory decides the default target)
-- `--fix` (optional): applies `go mod tidy` and golangci-lint auto-fixes in place
-- `--verbose` (optional): tool-level diagnostics and benchmark tests
-- `--skip-tests` (optional): skip go test, race, and coverage checks
-- `--changed-only` (optional): validate only packages containing `.go` files with uncommitted git changes (staged, unstaged, untracked), run from inside the nearest `go.mod` module (nested modules are handled separately); a changed `go.mod`/`go.sum` or a removed package validates its whole module directory (a removed file in a surviving package selects that package); a directory argument narrows the set; exits 0 with nothing checked when none changed
-- `--dry-run` (optional): print planned commands without running them
+- `--fix`: applies `go mod tidy` and golangci-lint auto-fixes in place
+- `--changed-only`: validate only packages containing `.go` files with uncommitted git changes (staged, unstaged, untracked), run from inside the nearest `go.mod` module (nested modules are handled separately); a changed `go.mod`/`go.sum` or a removed package validates its whole module directory (a removed file in a surviving package selects that package); path arguments narrow the set; exits 0 with nothing checked when none changed
+- `--skip-tests`: skip go test, race, and coverage checks
+- `--quiet`: suppress section banners and INFO logs; errors and the final `VALIDATION_RESULT` stay
+- `--verbose`: tool-level diagnostics and benchmark tests
+- `--dry-run`: print planned commands without running them
 
 ## Output Specification
 
@@ -58,7 +69,7 @@ Structured validation results in fixed tool order.
 ## Workflow
 
 1. Run `bash scripts/validate.sh`.
-2. For fast iteration, run `bash scripts/validate.sh <path>` where `<path>` is a Go package or directory.
+2. For fast iteration, run `bash scripts/validate.sh <path>` where `<path>` is a Go package directory or `.go` file (several paths are allowed).
 3. Use `--verbose` to collect tool-level diagnostics.
 4. Use `--fix` only for formatting, `go mod tidy`, and linter auto-fixes, then review diffs.
 5. Retry at most 2 times after fixes; if checks still fail, return blocking failures and stop.

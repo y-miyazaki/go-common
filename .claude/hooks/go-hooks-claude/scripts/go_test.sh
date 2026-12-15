@@ -134,7 +134,7 @@ function find_unpaired_go_files {
         case "${name}" in
             *_test.go | doc.go | main.go | *.pb.go | *_gen.go | zz_generated*) continue ;;
         esac
-        head -n 20 "${path}" | grep -qE '^//go:build[[:space:]]+ignore' && continue
+        grep -qE '^//go:build[[:space:]]+ignore' < <(head -n 20 "${path}") && continue
         grep -qxF -- "${dir}" <<< "${test_dirs}" || printf '%s\n' "${path}"
     done <<< "${changed}"
 }
@@ -427,13 +427,13 @@ function report_failure {
             hook_event=$(echo "$HOOK_STDIN_DATA" | jq -r '.hook_event_name' 2> /dev/null)
 
             # Check event name pattern to determine agent type
-            if echo "$hook_event" | grep -qE '^(afterFileEdit|beforeShellExecution|beforeMCPExecution|beforeReadFile)$'; then
+            if grep -qE '^(afterFileEdit|beforeShellExecution|beforeMCPExecution|beforeReadFile)$' <<< "$hook_event"; then
                 # camelCase with Cursor-only event names
                 agent="cursor"
-            elif echo "$hook_event" | grep -qE '^(Stop|PostToolUse|PreToolUse)$'; then
+            elif grep -qE '^(Stop|PostToolUse|PreToolUse)$' <<< "$hook_event"; then
                 # PascalCase = Claude Code
                 agent="claude_code"
-            elif echo "$hook_event" | grep -qE '^(stop|postToolUse|preToolUse|agentSpawn|userPromptSubmit)$'; then
+            elif grep -qE '^(stop|postToolUse|preToolUse|agentSpawn|userPromptSubmit)$' <<< "$hook_event"; then
                 # camelCase with Kiro values = Kiro
                 agent="kiro"
             else
