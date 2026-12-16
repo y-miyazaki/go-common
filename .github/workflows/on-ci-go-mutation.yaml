@@ -1,0 +1,65 @@
+#######################################
+# Description:
+#   CI workflow: Go mutation testing on a schedule
+#
+# Usage:
+#   Copy to .github/workflows/ in your repository and adjust the with: values.
+#   Runs on: schedule, workflow_dispatch
+#
+# Design Rules:
+#   - mutation_mode warn: an efficacy below mutation_threshold is reported as a warning only
+#
+# Dependencies:
+#   None
+#
+# References:
+#   - docs/explanation/github-workflows-design.md
+#######################################
+name: on-ci-go-mutation
+
+run-name: "${{ github.workflow }} (${{ github.event_name }})"
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect-go-version:
+    outputs:
+      go-version: ${{ steps.read-go-version.outputs.version }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read go version from go.mod
+        id: read-go-version
+        run: |
+          GO_VERSION=$(grep -E '^go ' go.mod | awk '{print $2}')
+          echo "version=$GO_VERSION" >> "$GITHUB_OUTPUT"
+    timeout-minutes: 5
+
+  go-mutation:
+    needs: detect-go-version
+    permissions:
+      contents: read
+    uses: y-miyazaki/config/.github/workflows/ci-go-mutation.yaml@5b2b4ce5162b9281f8314b47b8f941653bbd4dec # v1.12.7
+    with:
+      component: "base"
+      go_project_path: "."
+      go_version: ${{ needs.detect-go-version.outputs.go-version }}
+      mutation_mcover_threshold: 90
+      mutation_mode: "warn"
+      mutation_threshold: 90
