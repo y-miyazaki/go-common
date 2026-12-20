@@ -209,7 +209,7 @@ linters:
 
     # clickhouselint: #  https://golangci-lint.run/docs/linters/configuration/#clickhouselint (No settings available)
 
-    copyloopvar: # https://golangci-zlint.run/usage/linters/#copyloopvar
+    copyloopvar: # https://golangci-lint.run/docs/linters/configuration/#copyloopvar
       # Check all assigning the loop variable to another variable.
       # Default: false
       check-alias: true
@@ -1263,8 +1263,6 @@ linters:
       disable:
         # Replace interface{} with any.
         # - any
-        # Replace []byte(fmt.Sprintf) with fmt.Appendf.
-        # - fmtappendf
         # Remove redundant re-declaration of loop variables.
         # - forvar
         # Replace explicit loops over maps with calls to maps package.
@@ -1300,7 +1298,7 @@ linters:
         # Replace unsafe pointer arithmetic with function calls.
         # - unsafefuncs
         # Replace wg.Add(1)/go/wg.Done() with wg.Go.
-        # - waitgroup
+        # - waitgroupgo
 
     musttag: # https://golangci-lint.run/docs/linters/configuration/#musttag
       # A set of custom functions to check in addition to the builtin ones.

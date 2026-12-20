@@ -12,15 +12,15 @@ metadata:
 
 ## Input
 
-| Argument         | Required | Values                                                                 | Default                          |
-| ---------------- | -------- | ---------------------------------------------------------------------- | -------------------------------- |
+| Argument         | Required | Values                                                                    | Default                                |
+| ---------------- | -------- | ------------------------------------------------------------------------- | -------------------------------------- |
 | `paths or globs` | No       | Directories, `.go` files, or `./...`; repeatable; the shell expands globs | The caller's current working directory |
-| `--fix` | No       | Flag                                                                   | Off (read-only)                  |
-| `--changed-only` | No       | Flag                                                                   | Off                              |
-| `--skip-tests` | No       | Flag                                                                   | Off                              |
-| `--quiet` | No       | Flag                                                                   | Off                              |
-| `--verbose` | No       | Flag                                                                   | Off                              |
-| `--dry-run` | No       | Flag                                                                   | Off                              |
+| `--fix`          | No       | Flag                                                                      | Off (read-only)                        |
+| `--changed-only` | No       | Flag                                                                      | Off                                    |
+| `--skip-tests`   | No       | Flag                                                                      | Off                                    |
+| `--quiet`        | No       | Flag                                                                      | Off                                    |
+| `--verbose`      | No       | Flag                                                                      | Off                                    |
+| `--dry-run`      | No       | Flag                                                                      | Off                                    |
 
 - Paths: a directory is checked recursively and a `.go` file selects its package only; paths may lie in different Go modules (each module is checked from its root); a path that does not exist, or a file that is not `.go`, is an error. Pass an explicit path when the working directory is not the project
 - Validation script (required): `scripts/validate.sh` (path relative to the go-validation skill directory; the caller's working directory decides the default target)

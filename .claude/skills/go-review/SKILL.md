@@ -14,7 +14,7 @@ metadata:
 
 | Argument           | Required                      | Values                                                                             | Default                            |
 | ------------------ | ----------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------- |
-| `paths or globs` | Required unless a PR is given | One or more paths (files or directories) or glob patterns of Go files (`*.go`)     | the PR's changed Go files (`*.go`) |
+| `paths or globs`   | Required unless a PR is given | One or more paths (files or directories) or glob patterns of Go files (`*.go`)     | the PR's changed Go files (`*.go`) |
 | `PR number or URL` | No                            | PR number or URL; a bare number resolves the repository from the working directory | no PR context                      |
 
 - Validation output from the companion `go-validation` report or CI (optional): used to skip tool-detectable checks
