@@ -182,11 +182,9 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
 2. Create devcontainer
 
    ```bash
-   mkdir -p .devcontainer
    mkdir -p env/common/tmp/gh
    touch env/common/tmp/.gitconfig
    cp -p .vscode/settings-example.json .vscode/settings.json
-   cp -p env/example/.devcontainer/cursor/devcontainer.minimal-go.json .devcontainer/devcontainer.json
    ```
 
 3. Configure .gitconfig  
