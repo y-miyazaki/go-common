@@ -31,70 +31,32 @@ if [[ ! -t 0 ]]; then
 fi
 
 #######################################
-# get_changed_dirs: Collect changed Go locations as "kind<TAB>directory" lines
-#
-# Description:
-#   Gathers modified/added/removed/untracked Go files, go.mod and go.sum from git.
-#   Kind P (package) is emitted for a changed or removed .go file whose directory still
-#   exists. Kind M (whole module) is emitted for go.mod/go.sum changes and for removed files
-#   whose directory is gone, because importers of a removed package can break. testdata and
-#   vendor are skipped. Each git command is guarded with || true to prevent pipefail from
-#   terminating the script.
+# blocked_state_file: Resolve the per-session, per-hook file that stores the blocked state
 #
 # Globals:
-#   None
+#   HOOK_STDIN_DATA - hook event JSON (session_id / conversation_id / sessionId / conversationId)
+#   TMPDIR          - optional base directory (default /tmp)
 #
 # Arguments:
 #   None
 #
 # Outputs:
-#   Sorted unique "kind<TAB>directory" lines to stdout
+#   State file path to stdout
 #
 # Returns:
-#   0 on success
-#
-# Usage:
-#   mapfile -t changes < <(get_changed_dirs)
+#   0 always
 #
 #######################################
-function get_changed_dirs {
-    local path dir kind
-
-    while IFS= read -r path; do
-        [[ -z ${path} ]] && continue
-        dir=$(dirname "${path}")
-        case "/${dir}/" in
-            */testdata/* | */vendor/*) continue ;;
-        esac
-        case "${path##*/}" in
-            go.mod | go.sum) kind=M ;;
-            *)
-                if [[ -d ${dir} ]]; then
-                    kind=P
-                else
-                    kind=M
-                fi
-                ;;
-        esac
-        printf '%s\t%s\n' "${kind}" "${dir}"
-    done < <(
-        {
-            git diff --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
-            git diff --cached --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
-            git ls-files --others --exclude-standard -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
-        } | awk 'NF' | sort -u
-    ) | sort -u
+function blocked_state_file {
+    local session name
+    session=$(printf '%s' "${HOOK_STDIN_DATA:-}" | jq -r '.session_id // .conversation_id // .sessionId // .conversationId // empty' 2> /dev/null || true)
+    session=$(printf '%s' "${session:-nosession}" | tr -c 'A-Za-z0-9_-' '_')
+    name=$(basename "${BASH_SOURCE[0]}" .sh)
+    printf '%s/hook-state-%s/%s__%s\n' "${TMPDIR:-/tmp}" "$(id -u)" "${session:0:64}" "$name"
 }
 
 #######################################
-# find_unpaired_go_files: Collect changed Go source files with no changed test file
-#
-# Description:
-#   A changed non-test .go file is unpaired when no *_test.go file in the same directory
-#   changed too (working tree, index, or untracked). Removed files, testdata, vendor,
-#   doc.go, generated files (*.pb.go, *_gen.go, zz_generated*), main.go and files tagged
-#   //go:build ignore are skipped. The check is opt-in: it runs only when GO_TEST_PAIRING=1.
-#   Each git command is guarded with || true to prevent pipefail from terminating the script.
+# clear_blocked_state: Forget the blocked state (hash and session counts) after a passing run
 #
 # Globals:
 #   None
@@ -103,85 +65,35 @@ function get_changed_dirs {
 #   None
 #
 # Outputs:
-#   Unpaired file paths to stdout, one per line
+#   None
 #
 # Returns:
-#   0 on success
-#
-# Usage:
-#   mapfile -t unpaired < <(find_unpaired_go_files)
+#   0 always
 #
 #######################################
-function find_unpaired_go_files {
-    local path dir name
-    local changed
-    changed=$(
-        {
-            git diff --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
-            git diff --cached --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
-            git ls-files --others --exclude-standard -- '*.go' 2> /dev/null || true
-        } | awk 'NF' | sort -u
-    )
-    local test_dirs
-    test_dirs=$(printf '%s\n' "${changed}" | grep '_test\.go$' | xargs -r -n1 dirname | sort -u || true)
-    while IFS= read -r path; do
-        [[ -z ${path} || ! -f ${path} ]] && continue
-        name="${path##*/}"
-        dir=$(dirname "${path}")
-        case "/${dir}/" in
-            */testdata/* | */vendor/*) continue ;;
-        esac
-        case "${name}" in
-            *_test.go | doc.go | main.go | *.pb.go | *_gen.go | zz_generated*) continue ;;
-        esac
-        grep -qE '^//go:build[[:space:]]+ignore' < <(head -n 20 "${path}") && continue
-        grep -qxF -- "${dir}" <<< "${test_dirs}" || printf '%s\n' "${path}"
-    done <<< "${changed}"
+function clear_blocked_state {
+    rm -f "$(blocked_state_file)" 2> /dev/null || true
 }
 
 #######################################
-# find_go_module_root: Find nearest ancestor directory containing go.mod
-#
-# Description:
-#   A starting directory that no longer exists is replaced by its nearest existing ancestor.
+# collapse_reason_for_cursor_display: Flatten multiline hook reasons for Cursor stop UI
 #
 # Globals:
 #   None
 #
 # Arguments:
-#   $1 - Starting directory path (relative or absolute)
+#   $1 - reason text
 #
 # Outputs:
-#   Module root absolute path to stdout
+#   Single-line reason on stdout
 #
 # Returns:
-#   0 if found, 1 otherwise
-#
-# Usage:
-#   find_go_module_root "test/go/server"
+#   None
 #
 #######################################
-function find_go_module_root {
-    local start_dir="$1"
-    local dir
-
-    while [[ ! -d $start_dir && $start_dir != "." && $start_dir != "/" ]]; do
-        start_dir=$(dirname "$start_dir")
-    done
-
-    if ! dir=$(cd "$start_dir" 2> /dev/null && pwd); then
-        return 1
-    fi
-
-    while [[ $dir != "/" ]]; do
-        if [[ -f $dir/go.mod ]]; then
-            printf '%s\n' "$dir"
-            return 0
-        fi
-        dir=$(dirname "$dir")
-    done
-
-    return 1
+function collapse_reason_for_cursor_display {
+    local text="$1"
+    printf '%s' "$text" | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g;s/^[[:space:]]*//;s/[[:space:]]*$//'
 }
 
 #######################################
@@ -259,6 +171,59 @@ function collect_module_packages {
 }
 
 #######################################
+# compute_state_hash: Hash the working-tree change state (tracked diff + untracked content)
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Hex digest to stdout (empty when no hash command is available)
+#
+# Returns:
+#   0 always
+#
+#######################################
+function compute_state_hash {
+    local -a hasher
+    if command -v sha256sum > /dev/null 2>&1; then
+        hasher=(sha256sum)
+    elif command -v shasum > /dev/null 2>&1; then
+        hasher=(shasum -a 256)
+    else
+        return 0
+    fi
+
+    {
+        git diff HEAD 2> /dev/null || true
+        git ls-files --others --exclude-standard -z 2> /dev/null | xargs -0 -r "${hasher[@]}" 2> /dev/null || true
+    } | "${hasher[@]}" | cut -d' ' -f1
+}
+
+#######################################
+# emit_json_with_reason: Build hook JSON via stdin (avoids ARG_MAX)
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - reason text
+#   $2 - jq filter using . for the reason value
+#
+# Outputs:
+#   JSON object to stdout
+#
+# Returns:
+#   None
+#######################################
+function emit_json_with_reason {
+    local text="$1"
+    local jq_filter="$2"
+    truncate_reason_text "$text" | jq -Rs "$jq_filter"
+}
+#######################################
 # filter_buildable_packages: Keep only packages that have Go files for this platform
 #
 # Description:
@@ -310,70 +275,246 @@ function filter_buildable_packages {
 }
 
 #######################################
-# truncate_reason_text: Cap reason size for agent responses
+# find_go_module_root: Find nearest ancestor directory containing go.mod
+#
+# Description:
+#   A starting directory that no longer exists is replaced by its nearest existing ancestor.
 #
 # Globals:
-#   REASON_TRUNCATE_CHARS - optional max characters (default 32768)
+#   None
 #
 # Arguments:
-#   $1 - text to truncate (printed to stdout)
+#   $1 - Starting directory path (relative or absolute)
 #
 # Outputs:
-#   Truncated text to stdout
+#   Module root absolute path to stdout
 #
 # Returns:
-#   None
+#   0 if found, 1 otherwise
+#
+# Usage:
+#   find_go_module_root "test/go/server"
+#
 #######################################
-function truncate_reason_text {
-    local text="$1"
-    local max_chars="${REASON_TRUNCATE_CHARS:-32768}"
-    if ((${#text} > max_chars)); then
-        printf '%s\n...[truncated]' "${text:0:max_chars}"
-    else
-        printf '%s' "$text"
+function find_go_module_root {
+    local start_dir="$1"
+    local dir
+
+    while [[ ! -d $start_dir && $start_dir != "." && $start_dir != "/" ]]; do
+        start_dir=$(dirname "$start_dir")
+    done
+
+    if ! dir=$(cd "$start_dir" 2> /dev/null && pwd); then
+        return 1
     fi
-}
-#######################################
-# collapse_reason_for_cursor_display: Flatten multiline hook reasons for Cursor stop UI
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   $1 - reason text
-#
-# Outputs:
-#   Single-line reason on stdout
-#
-# Returns:
-#   None
-#
-#######################################
-function collapse_reason_for_cursor_display {
-    local text="$1"
-    printf '%s' "$text" | tr '\n' ' ' | sed 's/[[:space:]]\+/ /g;s/^[[:space:]]*//;s/[[:space:]]*$//'
+
+    while [[ $dir != "/" ]]; do
+        if [[ -f $dir/go.mod ]]; then
+            printf '%s\n' "$dir"
+            return 0
+        fi
+        dir=$(dirname "$dir")
+    done
+
+    return 1
 }
 
 #######################################
-# emit_json_with_reason: Build hook JSON via stdin (avoids ARG_MAX)
+# find_unpaired_go_files: Collect changed Go source files with no changed test file
+#
+# Description:
+#   A changed non-test .go file is unpaired when no *_test.go file in the same directory
+#   changed too (working tree, index, or untracked). Removed files, testdata, vendor,
+#   doc.go, generated files (*.pb.go, *_gen.go, zz_generated*), main.go and files tagged
+#   //go:build ignore are skipped. The check is opt-in: it runs only when GO_TEST_PAIRING=1.
+#   Each git command is guarded with || true to prevent pipefail from terminating the script.
 #
 # Globals:
 #   None
 #
 # Arguments:
-#   $1 - reason text
-#   $2 - jq filter using . for the reason value
+#   None
 #
 # Outputs:
-#   JSON object to stdout
+#   Unpaired file paths to stdout, one per line
 #
 # Returns:
-#   None
+#   0 on success
+#
+# Usage:
+#   mapfile -t unpaired < <(find_unpaired_go_files)
+#
 #######################################
-function emit_json_with_reason {
-    local text="$1"
-    local jq_filter="$2"
-    truncate_reason_text "$text" | jq -Rs "$jq_filter"
+function find_unpaired_go_files {
+    local path dir name
+    local changed
+    changed=$(
+        {
+            git diff --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
+            git diff --cached --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
+            git ls-files --others --exclude-standard -- '*.go' 2> /dev/null || true
+        } | awk 'NF' | sort -u
+    )
+    local test_dirs
+    test_dirs=$(printf '%s\n' "${changed}" | grep '_test\.go$' | xargs -r -n1 dirname | sort -u || true)
+    while IFS= read -r path; do
+        [[ -z ${path} || ! -f ${path} ]] && continue
+        name="${path##*/}"
+        dir=$(dirname "${path}")
+        case "/${dir}/" in
+            */testdata/* | */vendor/*) continue ;;
+        esac
+        case "${name}" in
+            *_test.go | doc.go | main.go | *.pb.go | *_gen.go | zz_generated*) continue ;;
+        esac
+        grep -qE '^//go:build[[:space:]]+ignore' < <(head -n 20 "${path}") && continue
+        grep -qxF -- "${dir}" <<< "${test_dirs}" || printf '%s\n' "${path}"
+    done <<< "${changed}"
+}
+
+#######################################
+# get_changed_dirs: Collect changed Go locations as "kind<TAB>directory" lines
+#
+# Description:
+#   Gathers modified/added/removed/untracked Go files, go.mod and go.sum from git.
+#   Kind P (package) is emitted for a changed or removed .go file whose directory still
+#   exists. Kind M (whole module) is emitted for go.mod/go.sum changes and for removed files
+#   whose directory is gone, because importers of a removed package can break. testdata and
+#   vendor are skipped. Each git command is guarded with || true to prevent pipefail from
+#   terminating the script.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   Sorted unique "kind<TAB>directory" lines to stdout
+#
+# Returns:
+#   0 on success
+#
+# Usage:
+#   mapfile -t changes < <(get_changed_dirs)
+#
+#######################################
+function get_changed_dirs {
+    local path dir kind
+
+    while IFS= read -r path; do
+        [[ -z ${path} ]] && continue
+        dir=$(dirname "${path}")
+        case "/${dir}/" in
+            */testdata/* | */vendor/*) continue ;;
+        esac
+        case "${path##*/}" in
+            go.mod | go.sum) kind=M ;;
+            *)
+                if [[ -d ${dir} ]]; then
+                    kind=P
+                else
+                    kind=M
+                fi
+                ;;
+        esac
+        printf '%s\t%s\n' "${kind}" "${dir}"
+    done < <(
+        {
+            git diff --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
+            git diff --cached --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
+            git ls-files --others --exclude-standard -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
+        } | awk 'NF' | sort -u
+    ) | sort -u
+}
+
+#######################################
+# is_blocked_state: Decide from the saved state whether the hook should let the agent stop
+#
+# Description:
+#   One shared decision, controlled by variables the hook sets in main (all optional):
+#   the same state reported HOOK_BLOCK_LIMIT times, or the session reported HOOK_SESSION_LIMIT
+#   times in total. stop_hook_active is not consulted: a changed state is asked about again.
+#   After the session limit the hook no longer runs its check unless it clears the state earlier
+#   (a hook with a cheap clean-tree test, such as review_gate.sh, does).
+#
+# Globals:
+#   HOOK_BLOCK_LIMIT - max reports per unchanged state (default 2)
+#   HOOK_SESSION_LIMIT - max reports per session across changing states (default 0 = unlimited)
+#   HOOK_STATE_HASH - state hash captured at hook start
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 when the hook should pass (limit reached), 1 when it should report
+#
+#######################################
+function is_blocked_state {
+    local current="${HOOK_STATE_HASH:-}"
+    [[ -n $current ]] || return 1
+
+    local limit="${HOOK_BLOCK_LIMIT:-2}" session_limit="${HOOK_SESSION_LIMIT:-0}"
+    [[ $limit =~ ^[0-9]+$ ]] || limit=2
+    [[ $session_limit =~ ^[0-9]+$ ]] || session_limit=0
+
+    local file saved="" count=0 total=0
+    file=$(blocked_state_file)
+    [[ -f $file ]] || return 1
+    read -r saved count total < "$file" || true
+    [[ ${count:-0} =~ ^[0-9]+$ ]] || count=0
+    [[ ${total:-0} =~ ^[0-9]+$ ]] || total=0
+    if ((session_limit > 0 && total >= session_limit)); then
+        return 0
+    fi
+    [[ $saved == "$current" ]] || return 1
+    ((count >= limit))
+}
+
+#######################################
+# record_blocked_state: Count one more report for the post-run state
+#
+# Description:
+#   Re-hashes after the tool ran so auto-fixes made by the tool itself are included.
+#   The per-state count restarts at 1 when the state differs from the stored one;
+#   the session total keeps counting until clear_blocked_state.
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   None
+#
+# Outputs:
+#   None
+#
+# Returns:
+#   0 always
+#
+#######################################
+function record_blocked_state {
+    local hash file saved="" count=0 total=0
+    hash=$(compute_state_hash)
+    [[ -n $hash ]] || return 0
+    file=$(blocked_state_file)
+    if [[ -f $file ]]; then
+        read -r saved count total < "$file" || true
+    fi
+    [[ ${count:-0} =~ ^[0-9]+$ ]] || count=0
+    [[ ${total:-0} =~ ^[0-9]+$ ]] || total=0
+    if [[ $saved == "$hash" ]]; then
+        count=$((count + 1))
+    else
+        count=1
+    fi
+    total=$((total + 1))
+    {
+        mkdir -p "$(dirname "$file")" \
+            && printf '%s %s %s\n' "$hash" "$count" "$total" > "$file"
+    } 2> /dev/null || true
 }
 
 #######################################
@@ -545,169 +686,28 @@ function report_failure {
 }
 
 #######################################
-# blocked_state_file: Resolve the per-session, per-hook file that stores the blocked state
+# truncate_reason_text: Cap reason size for agent responses
 #
 # Globals:
-#   HOOK_STDIN_DATA - hook event JSON (session_id / conversation_id / sessionId / conversationId)
-#   TMPDIR          - optional base directory (default /tmp)
+#   REASON_TRUNCATE_CHARS - optional max characters (default 32768)
 #
 # Arguments:
-#   None
+#   $1 - text to truncate (printed to stdout)
 #
 # Outputs:
-#   State file path to stdout
+#   Truncated text to stdout
 #
 # Returns:
-#   0 always
-#
-#######################################
-function blocked_state_file {
-    local session name
-    session=$(printf '%s' "${HOOK_STDIN_DATA:-}" | jq -r '.session_id // .conversation_id // .sessionId // .conversationId // empty' 2> /dev/null || true)
-    session=$(printf '%s' "${session:-nosession}" | tr -c 'A-Za-z0-9_-' '_')
-    name=$(basename "${BASH_SOURCE[0]}" .sh)
-    printf '%s/hook-state-%s/%s__%s\n' "${TMPDIR:-/tmp}" "$(id -u)" "${session:0:64}" "$name"
-}
-
-#######################################
-# clear_blocked_state: Forget the blocked state (hash and session counts) after a passing run
-#
-# Globals:
 #   None
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 always
-#
 #######################################
-function clear_blocked_state {
-    rm -f "$(blocked_state_file)" 2> /dev/null || true
-}
-
-#######################################
-# compute_state_hash: Hash the working-tree change state (tracked diff + untracked content)
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   Hex digest to stdout (empty when no hash command is available)
-#
-# Returns:
-#   0 always
-#
-#######################################
-function compute_state_hash {
-    local -a hasher
-    if command -v sha256sum > /dev/null 2>&1; then
-        hasher=(sha256sum)
-    elif command -v shasum > /dev/null 2>&1; then
-        hasher=(shasum -a 256)
+function truncate_reason_text {
+    local text="$1"
+    local max_chars="${REASON_TRUNCATE_CHARS:-32768}"
+    if ((${#text} > max_chars)); then
+        printf '%s\n...[truncated]' "${text:0:max_chars}"
     else
-        return 0
+        printf '%s' "$text"
     fi
-
-    {
-        git diff HEAD 2> /dev/null || true
-        git ls-files --others --exclude-standard -z 2> /dev/null | xargs -0 -r "${hasher[@]}" 2> /dev/null || true
-    } | "${hasher[@]}" | cut -d' ' -f1
-}
-
-#######################################
-# is_blocked_state: Decide from the saved state whether the hook should let the agent stop
-#
-# Description:
-#   One shared decision, controlled by variables the hook sets in main (all optional):
-#   the same state reported HOOK_BLOCK_LIMIT times, or the session reported HOOK_SESSION_LIMIT
-#   times in total. stop_hook_active is not consulted: a changed state is asked about again.
-#   After the session limit the hook no longer runs its check unless it clears the state earlier
-#   (a hook with a cheap clean-tree test, such as review_gate.sh, does).
-#
-# Globals:
-#   HOOK_BLOCK_LIMIT - max reports per unchanged state (default 2)
-#   HOOK_SESSION_LIMIT - max reports per session across changing states (default 0 = unlimited)
-#   HOOK_STATE_HASH - state hash captured at hook start
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 when the hook should pass (limit reached), 1 when it should report
-#
-#######################################
-function is_blocked_state {
-    local current="${HOOK_STATE_HASH:-}"
-    [[ -n $current ]] || return 1
-
-    local limit="${HOOK_BLOCK_LIMIT:-2}" session_limit="${HOOK_SESSION_LIMIT:-0}"
-    [[ $limit =~ ^[0-9]+$ ]] || limit=2
-    [[ $session_limit =~ ^[0-9]+$ ]] || session_limit=0
-
-    local file saved="" count=0 total=0
-    file=$(blocked_state_file)
-    [[ -f $file ]] || return 1
-    read -r saved count total < "$file" || true
-    [[ ${count:-0} =~ ^[0-9]+$ ]] || count=0
-    [[ ${total:-0} =~ ^[0-9]+$ ]] || total=0
-    if ((session_limit > 0 && total >= session_limit)); then
-        return 0
-    fi
-    [[ $saved == "$current" ]] || return 1
-    ((count >= limit))
-}
-
-#######################################
-# record_blocked_state: Count one more report for the post-run state
-#
-# Description:
-#   Re-hashes after the tool ran so auto-fixes made by the tool itself are included.
-#   The per-state count restarts at 1 when the state differs from the stored one;
-#   the session total keeps counting until clear_blocked_state.
-#
-# Globals:
-#   None
-#
-# Arguments:
-#   None
-#
-# Outputs:
-#   None
-#
-# Returns:
-#   0 always
-#
-#######################################
-function record_blocked_state {
-    local hash file saved="" count=0 total=0
-    hash=$(compute_state_hash)
-    [[ -n $hash ]] || return 0
-    file=$(blocked_state_file)
-    if [[ -f $file ]]; then
-        read -r saved count total < "$file" || true
-    fi
-    [[ ${count:-0} =~ ^[0-9]+$ ]] || count=0
-    [[ ${total:-0} =~ ^[0-9]+$ ]] || total=0
-    if [[ $saved == "$hash" ]]; then
-        count=$((count + 1))
-    else
-        count=1
-    fi
-    total=$((total + 1))
-    {
-        mkdir -p "$(dirname "$file")" \
-            && printf '%s %s %s\n' "$hash" "$count" "$total" > "$file"
-    } 2> /dev/null || true
 }
 
 #######################################
