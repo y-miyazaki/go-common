@@ -26,9 +26,9 @@ Fix: Define small consumer-side interfaces; substitute hand-written stubs/fakes 
 
 **TEST-04 (SHOULD): Share helpers/fixtures outside production packages**
 
-Check: Are testing_test.go separated, common helper functions, and fixture management present?
+Check: Are shared helpers and fixtures in a test-helper package or a source-stem-prefixed test file, not in production code?
 Why: Duplicate test code and scattered setup/teardown make maintenance difficult, increase test addition cost
-Fix: Separate testing_test.go, common helper functions, fixture management
+Fix: Move shared helpers and fixtures to a test-helper package or a source-stem-prefixed test file (`<source-stem>_helpers_test.go`)
 
 **TEST-05 (SHOULD): Isolate integration tests with build tags**
 

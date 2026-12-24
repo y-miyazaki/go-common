@@ -4,7 +4,7 @@
 
 This document contains detailed information about individual validation commands.
 
-**Always prefer the validation script:** `bash scripts/validate.sh`
+**Always prefer the validation script:** `bash <skill-dir>/scripts/validate.sh`
 
 Use individual commands **only** when:
 
@@ -29,7 +29,10 @@ The gofumpt and go vet commands below are not run as separate script steps; use 
 **Purpose**: Clean up and verify dependencies
 
 ```bash
-# Clean up dependencies
+# Show what tidy would change (read-only)
+go mod tidy -diff
+
+# Rewrites go.mod and go.sum: only when the user asks for fixes
 go mod tidy
 
 # Verify dependencies

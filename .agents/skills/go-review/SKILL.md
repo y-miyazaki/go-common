@@ -68,7 +68,9 @@ Each issue must include file path with line reference (`<path>#L<line>`), risk s
 4. For very large PRs (>50 changed Go files), prioritize security/correctness checks first and defer low-risk style checks if evidence is insufficient.
 5. When validation output (companion `go-validation` report or equivalent CI results) is supplied, do not re-report failures those tools detect: take the overlapping ItemID's status from the tool result, cite the tool, and spend the review on judgment checks. Category items with a validation `Note:` name the known overlaps.
 6. Apply the full review checklist and collect failed/deferred ItemIDs.
-7. Output required report sections per [references/common-output-format.md](references/common-output-format.md). Order `## Issues` with `SEC-*` first, then `CON-*`, then `ERR-*`, then the rest.
+7. For every finding, search the repository for sibling occurrences of the same pattern (including the mirrored side of paired implementations) and fill `Siblings` (`none found` when empty).
+8. Before judging any standard library or module call (arguments, defaults, required permissions, service behavior), read its documentation at the version pinned in the code, such as the package documentation on pkg.go.dev. Do not decide from memory. When the documentation cannot be read, defer the check or report the claim under `Unverified`; never state it as fact.
+9. Output required report sections per [references/common-output-format.md](references/common-output-format.md). Order `## Issues` with `SEC-*` first, then `CON-*`, then `ERR-*`, then the rest.
 
 ### Error Handling
 

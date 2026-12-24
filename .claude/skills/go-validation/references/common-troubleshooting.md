@@ -528,7 +528,7 @@ cd <agent-root>/skills/go-validation
 ls -la scripts/validate.sh
 
 # Run script
-bash scripts/validate.sh
+bash <skill-dir>/scripts/validate.sh
 ```
 
 ### Issue: Permission denied
@@ -544,7 +544,7 @@ permission denied: scripts/validate.sh
 chmod +x scripts/validate.sh
 
 # Or run with bash explicitly
-bash scripts/validate.sh
+bash <skill-dir>/scripts/validate.sh
 ```
 
 ### Issue: Command not found in shell script
@@ -558,7 +558,7 @@ line 42: golangci-lint: command not found
 1. Install missing tool:
 
 ```bash
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 ```
 
 2. Verify installation: `which golangci-lint`

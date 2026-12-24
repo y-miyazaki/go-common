@@ -14,10 +14,10 @@ globs: **/*.go
 
 ### Rule application (`globs` / `paths`)
 
-| Pattern                 | Use when                                                           | Result                                                                            |
-| ----------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| `**/*.go` (recommended) | Test rules must apply while editing **production** `.go` files too | Suite pairing and test templates inject on source edits (G-05 companion coverage) |
-| `**/*_test.go` only     | Test rules should inject **only** when a test file is open         | Pairing obligation is easy to miss when changing `foo.go`                         |
+| Pattern                 | Use when                                                           | Result                                                                       |
+| ----------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `**/*.go` (recommended) | Test rules must apply while editing **production** `.go` files too | Suite pairing and test templates inject on source edits (companion coverage) |
+| `**/*_test.go` only     | Test rules should inject **only** when a test file is open         | Pairing obligation is easy to miss when changing `foo.go`                    |
 
 ## Standards
 
@@ -171,7 +171,7 @@ Apply only when the **package** has adopted the tool. Do not mix testify with th
 - TEST-01 (SHOULD): Prefer table-driven tests with subtests and edges (see TBL-01)
 - TEST-02 (SHOULD): Design testable APIs; inject time and rand through interfaces or function fields
 - TEST-03 (SHOULD): Stub external deps through consumer interfaces (see STUB/MOCK)
-- TEST-04 (SHOULD): Share helpers and fixtures in `testing_test.go` or package test helpers — not production code
+- TEST-04 (SHOULD): Share helpers and fixtures in a test-helper package or a source-stem-prefixed test file (`<source-stem>_helpers_test.go`) — not production code
 - TEST-05 (SHOULD): Isolate integration tests with `//go:build integration` when the repository already uses that tag (see BOUND-03)
 - TEST-06 (SHOULD): Keep one assertion stack per package; match sibling `*_test.go` layout (see CONS-01)
 
@@ -190,6 +190,5 @@ Apply only when the **package** has adopted the tool. Do not mix testify with th
 Operational notes:
 
 - Separate integration tests with `//go:build integration` when the repository uses that tag.
-- Target meaningful coverage on new behavior.
 
 On-demand validation: see go-validation skill SKILL.md.
