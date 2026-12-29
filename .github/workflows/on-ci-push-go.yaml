@@ -11,8 +11,8 @@ on:
       - "develop"
       - "feature/**"
     paths:
-      - "cmd/**"
-      - "internal/**"
+      - "pkg/**"
+      - "example/**"
       - "go.mod"
       - "go.sum"
       - ".golangci.yaml"
@@ -25,8 +25,8 @@ on:
       - "develop"
       - "feature/**"
     paths:
-      - "cmd/**"
-      - "internal/**"
+      - "pkg/**"
+      - "example/**"
       - "go.mod"
       - "go.sum"
       - ".golangci.yaml"

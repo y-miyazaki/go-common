@@ -1,6 +1,8 @@
 package command
 
 import (
+	"bytes"
+	"log"
 	"strings"
 	"testing"
 
@@ -19,6 +21,34 @@ func TestCombinedOutput_WithOutput(t *testing.T) {
 	out, err := CombinedOutput("echo", true, "test")
 	assert.NoError(t, err)
 	assert.Contains(t, strings.TrimSpace(out), "test")
+}
+
+func TestCombinedOutput_LogsFullCommand(t *testing.T) {
+	tests := []struct {
+		name    string
+		options []string
+		want    string
+	}{
+		{name: "multiple options", options: []string{"first", "second"}, want: "echo first second\n"},
+		{name: "no options", options: nil, want: "echo\n"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			originalWriter, originalFlags := log.Writer(), log.Flags()
+			log.SetOutput(&buf)
+			log.SetFlags(0)
+			t.Cleanup(func() {
+				log.SetOutput(originalWriter)
+				log.SetFlags(originalFlags)
+			})
+
+			_, err := CombinedOutput("echo", true, tt.options...)
+			assert.NoError(t, err)
+			assert.True(t, strings.HasPrefix(buf.String(), tt.want), "log output: %q", buf.String())
+		})
+	}
 }
 
 func TestCombinedOutput_InvalidCommand(t *testing.T) {
