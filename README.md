@@ -11,7 +11,7 @@
 
 This repository provides common libraries and example applications for Go language, utilizing libraries such as AWS SDK v2, Gin, and GORM with practical samples.
 
-- go 1.26
+- go 1.27.4
 - AWS SDK v2
 - Gin (Web Framework)
 - GORM (ORM)
@@ -43,25 +43,25 @@ This repository provides common libraries and example applications for Go langua
 
 ### Directory Structure
 
-| Directory/File        | Description                   |
-| --------------------- | ----------------------------- |
-| .github/              | GitHub related files          |
-| .github/instructions/ | Copilot instruction files     |
-| .github/workflows/    | GitHub Actions CI/CD          |
-| .vscode/              | VS Code settings              |
-| env/                  | Environment related files     |
-| env/common/           | Common environment settings   |
-| env/common/scripts/   | Devcontainer setup scripts    |
-| example/              | Example applications          |
-| example/gin1/         | Sample using Gin              |
-| example/...           | Other examples                |
-| pkg/                  | Common libraries              |
-| pkg/aws/              | AWS related utilities         |
-| pkg/db/               | Database related              |
-| pkg/...               | Other common modules          |
-| go.mod                | Go module definition          |
-| go.sum                | Go dependencies               |
-| LICENSE               | License file                  |
+| Directory/File        | Description                 |
+| --------------------- | --------------------------- |
+| .github/              | GitHub related files        |
+| .github/instructions/ | Copilot instruction files   |
+| .github/workflows/    | GitHub Actions CI/CD        |
+| .vscode/              | VS Code settings            |
+| env/                  | Environment related files   |
+| env/common/           | Common environment settings |
+| env/common/scripts/   | Devcontainer setup scripts  |
+| example/              | Example applications        |
+| example/gin1/         | Sample using Gin            |
+| example/...           | Other examples              |
+| pkg/                  | Common libraries            |
+| pkg/aws/              | AWS related utilities       |
+| pkg/db/               | Database related            |
+| pkg/...               | Other common modules        |
+| go.mod                | Go module definition        |
+| go.sum                | Go dependencies             |
+| LICENSE               | License file                |
 
 ## Installation
 
@@ -75,8 +75,8 @@ Then, import the required packages in your code:
 
 ```go
 import (
-    "github.com/y-miyazaki/go-common/pkg/aws"  // AWS utilities
-    "github.com/y-miyazaki/go-common/pkg/db"   // Database utilities
+    "github.com/y-miyazaki/go-common/pkg/infrastructure" // AWS, DB, Redis, Slack clients
+    "github.com/y-miyazaki/go-common/pkg/repository"     // Repositories
     // Add other packages as needed
 )
 ```
@@ -91,22 +91,21 @@ This will download and install all necessary dependencies.
 
 ## Quick code example
 
-Here is a tiny example showing how to use `pkg/aws` and `pkg/db` helpers (adjust imports and usage to your needs):
+Here is a tiny example showing how to use `pkg/infrastructure` helpers (adjust imports and usage to your needs):
 
 ```go
 package main
 
 import (
-  "context"
   "fmt"
-  "github.com/y-miyazaki/go-common/pkg/aws"
-  "github.com/y-miyazaki/go-common/pkg/db"
+
+  "github.com/y-miyazaki/go-common/pkg/infrastructure"
+  "gorm.io/driver/mysql"
 )
 
 func main() {
-  ctx := context.Background()
   // Example: initialize AWS client helper
-  awsCfg, err := aws.NewConfig(ctx)
+  awsCfg, err := infrastructure.GetAWSConfigNoCredentials(nil, infrastructure.AWSServiceS3, "ap-northeast-1", "")
   if err != nil {
     panic(err)
   }
@@ -114,11 +113,12 @@ func main() {
 
   // Example: open database connection
   dsn := "user:pass@tcp(localhost:3306)/example"
-  conn, err := db.Open(ctx, dsn)
+  conn := infrastructure.NewMySQL(&infrastructure.MySQLConfig{Config: &mysql.Config{DSN: dsn}}, infrastructure.GetDefaultGormConfig())
+  sqlDB, err := conn.DB()
   if err != nil {
     panic(err)
   }
-  defer conn.Close()
+  defer sqlDB.Close()
   fmt.Println("DB connected")
 }
 ```
@@ -133,7 +133,7 @@ This section explains how to set up a local, non-containerized development works
 
 #### Requirements
 
-- go 1.26 or higher
+- go 1.27.4 or higher
 - Git
 - GitHub CLI (gh)
 
@@ -228,12 +228,12 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
    cd example/gin1
    go run ./...
    # or from repo root
-   # bash ./scripts/go/check.sh -f ./example/gin1/
+   # bash ./scripts/go/validate.sh ./example/gin1/
    ```
 
 8. Test the server (default port 8080):
    ```bash
-   curl http://localhost:8080/health
+   curl http://localhost:8080/healthcheck
    ```
 
 ### Commands
@@ -242,10 +242,10 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
 
 ```bash
 # Batch verification (recommended)
-bash ./scripts/go/check.sh
+bash ./scripts/go/validate.sh
 
 # Specific directory only
-bash ./scripts/go/check.sh -f ./example/gin1/
+bash ./scripts/go/validate.sh ./example/gin1/
 
 # Individual execution (when necessary)
 go build ./...
@@ -257,7 +257,7 @@ go test -cover ./...
 
 ```bash
 # Batch verification (recommended)
-bash ./scripts/go/check.sh
+bash ./scripts/go/validate.sh
 
 # Individual execution (when necessary)
 go mod tidy
