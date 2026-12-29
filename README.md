@@ -56,8 +56,8 @@ This repository provides common libraries and example applications for Go langua
 | example/gin1/         | Sample using Gin            |
 | example/...           | Other examples              |
 | pkg/                  | Common libraries            |
-| pkg/aws/              | AWS related utilities       |
-| pkg/db/               | Database related            |
+| pkg/infrastructure/   | AWS, DB, and Slack clients  |
+| pkg/repository/       | Repository layer            |
 | pkg/...               | Other common modules        |
 | go.mod                | Go module definition        |
 | go.sum                | Go dependencies             |
@@ -289,9 +289,9 @@ dlv debug ./example/gin1
 - **devcontainer startup failure**  
   Check execution permissions of the `env/common/scripts/*.sh` scripts that `devcontainer.json` runs and verify `/bin/sh` compatibility issues. Run with `bash` if needed.
 - **Dependency errors**  
-  Run `go mod tidy` and ensure Go version is 1.24 or higher.
+  Run `go mod tidy` and ensure Go version is 1.27.4 or higher.
 - **Lint errors**  
-  Check output of `golangci-lint run` and fix pointed locations. Refer to configuration file `.golangci.yml`.
+  Check output of `golangci-lint run` and fix pointed locations. Refer to configuration file `.golangci.yaml`.
 
 ### Getting Help
 
@@ -300,7 +300,7 @@ dlv debug ./example/gin1
 - **Issues**  
   Report issues via GitHub Issues.
 - **Contribution**  
-  Refer to CONTRIBUTING.md and create pull requests.
+  Create pull requests.
 
 ## License
 
