@@ -350,9 +350,9 @@ function find_unpaired_go_files {
     local changed
     changed=$(
         {
-            git diff --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
-            git diff --cached --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
-            git ls-files --others --exclude-standard -- '*.go' 2> /dev/null || true
+            git -c core.quotePath=false diff --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
+            git -c core.quotePath=false diff --cached --name-only --no-renames --diff-filter=ACMR -- '*.go' 2> /dev/null || true
+            git -c core.quotePath=false ls-files --others --exclude-standard -- '*.go' 2> /dev/null || true
         } | awk 'NF' | sort -u
     )
     local test_dirs
@@ -421,9 +421,9 @@ function get_changed_dirs {
         printf '%s\t%s\n' "${kind}" "${dir}"
     done < <(
         {
-            git diff --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
-            git diff --cached --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
-            git ls-files --others --exclude-standard -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
+            git -c core.quotePath=false diff --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
+            git -c core.quotePath=false diff --cached --name-only --no-renames -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
+            git -c core.quotePath=false ls-files --others --exclude-standard -- '*.go' ':(glob)**/go.mod' ':(glob)**/go.sum' 2> /dev/null || true
         } | awk 'NF' | sort -u
     ) | sort -u
 }
