@@ -24,6 +24,7 @@ import (
 var (
 	ErrAWSCognitoAccessTokenNotFound           = errors.New("access token not found")
 	ErrAWSCognitoAccessTokenFormatNotSupported = errors.New("access token format is not supported")
+	ErrAWSCognitoAuthenticationResultNotFound  = errors.New("authentication result not found")
 )
 
 // AWSCognitoIdentityProviderClientInterface defines the interface for Cognito client operations
@@ -169,6 +170,8 @@ func (r *AWSCognitoRepository) GetUser(ctx context.Context, username string) (*c
 }
 
 // Login logs to Cognito.
+// It returns ErrAWSCognitoAuthenticationResultNotFound when Cognito returns no tokens,
+// for example because it requires a challenge such as NEW_PASSWORD_REQUIRED.
 func (r *AWSCognitoRepository) Login(ctx context.Context, username, password string) (AWSCognitoToken, error) {
 	res, err := r.Client.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
 		AuthFlow:   types.AuthFlowTypeAdminUserPasswordAuth,
@@ -183,11 +186,14 @@ func (r *AWSCognitoRepository) Login(ctx context.Context, username, password str
 	if err != nil {
 		return AWSCognitoToken{}, fmt.Errorf("cognito AdminInitiateAuth: %w", err)
 	}
+	if res.AuthenticationResult == nil || aws.ToString(res.AuthenticationResult.AccessToken) == "" {
+		return AWSCognitoToken{}, fmt.Errorf("cognito AdminInitiateAuth: %w: challenge %q", ErrAWSCognitoAuthenticationResultNotFound, res.ChallengeName)
+	}
 
 	return AWSCognitoToken{
-		AccessToken:          *res.AuthenticationResult.AccessToken,
+		AccessToken:          aws.ToString(res.AuthenticationResult.AccessToken),
 		AccessTokenExpiresAt: time.Now().Add(time.Second * time.Duration(res.AuthenticationResult.ExpiresIn)),
-		RefreshToken:         *res.AuthenticationResult.RefreshToken,
+		RefreshToken:         aws.ToString(res.AuthenticationResult.RefreshToken),
 	}, nil
 }
 
@@ -204,6 +210,8 @@ func (r *AWSCognitoRepository) Logout(ctx context.Context, refreshToken string) 
 	return nil
 }
 
+// RefreshToken gets a new access token with refreshToken.
+// It returns ErrAWSCognitoAuthenticationResultNotFound when Cognito returns no access token.
 func (r *AWSCognitoRepository) RefreshToken(ctx context.Context, refreshToken, username string) (AWSCognitoToken, error) {
 	res, err := r.Client.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
 		AuthFlow:   types.AuthFlowTypeRefreshTokenAuth,
@@ -217,9 +225,12 @@ func (r *AWSCognitoRepository) RefreshToken(ctx context.Context, refreshToken, u
 	if err != nil {
 		return AWSCognitoToken{}, fmt.Errorf("cognito AdminInitiateAuth(refresh): %w", err)
 	}
+	if res.AuthenticationResult == nil || aws.ToString(res.AuthenticationResult.AccessToken) == "" {
+		return AWSCognitoToken{}, fmt.Errorf("cognito AdminInitiateAuth(refresh): %w: challenge %q", ErrAWSCognitoAuthenticationResultNotFound, res.ChallengeName)
+	}
 
 	return AWSCognitoToken{
-		AccessToken:          *res.AuthenticationResult.AccessToken,
+		AccessToken:          aws.ToString(res.AuthenticationResult.AccessToken),
 		AccessTokenExpiresAt: time.Now().Add(time.Second * time.Duration(res.AuthenticationResult.ExpiresIn)),
 	}, nil
 }
