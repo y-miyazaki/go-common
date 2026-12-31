@@ -24,6 +24,7 @@ This repository provides common libraries and example applications for Go langua
 
 - [Installation](#installation)
 - [Quick code example](#quick-code-example)
+- [Configuration](#configuration)
 - [Development](#development)
   - [Local development environment](#local-development-environment)
     - [Requirements](#requirements)
@@ -43,25 +44,37 @@ This repository provides common libraries and example applications for Go langua
 
 ### Directory Structure
 
-| Directory/File        | Description                 |
-| --------------------- | --------------------------- |
-| .github/              | GitHub related files        |
-| .github/instructions/ | Copilot instruction files   |
-| .github/workflows/    | GitHub Actions CI/CD        |
-| .vscode/              | VS Code settings            |
-| env/                  | Environment related files   |
-| env/common/           | Common environment settings |
-| env/common/scripts/   | Devcontainer setup scripts  |
-| example/              | Example applications        |
-| example/gin1/         | Sample using Gin            |
-| example/...           | Other examples              |
-| pkg/                  | Common libraries            |
-| pkg/infrastructure/   | AWS, DB, and Slack clients  |
-| pkg/repository/       | Repository layer            |
-| pkg/...               | Other common modules        |
-| go.mod                | Go module definition        |
-| go.sum                | Go dependencies             |
-| LICENSE               | License file                |
+| Directory/File        | Description                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| .github/              | GitHub related files                                                                             |
+| .github/instructions/ | Copilot instruction files                                                                        |
+| .github/workflows/    | GitHub Actions CI/CD                                                                             |
+| .vscode/              | VS Code settings                                                                                 |
+| env/                  | Environment related files                                                                        |
+| env/common/           | Common environment settings                                                                      |
+| env/common/scripts/   | Devcontainer setup scripts                                                                       |
+| example/              | Example applications                                                                             |
+| example/gin1/         | Sample using Gin                                                                                 |
+| example/...           | Other examples                                                                                   |
+| pkg/                  | Common libraries                                                                                 |
+| pkg/command/          | Run external commands (`output=true` logs the command and its output as is: do not pass secrets) |
+| pkg/config/           | Build the logrus logger and Slack client from settings or a YAML file                            |
+| pkg/dto/              | HTTP error response types                                                                        |
+| pkg/gincontext/       | Pass errors and messages through the Gin context                                                 |
+| pkg/handler/          | Base HTTP handler (error, CSV, and ZIP responses)                                                |
+| pkg/infrastructure/   | AWS, DB, Redis, and Slack clients                                                                |
+| pkg/logger/           | Logrus, Zap, and slog loggers, with GORM adapters                                                |
+| pkg/middleware/       | Gin middleware for CORS and request logging                                                      |
+| pkg/model/gorm/       | GORM base models                                                                                 |
+| pkg/repository/       | Repository layer                                                                                 |
+| pkg/service/          | Base service type                                                                                |
+| pkg/signal/           | OS signal handling                                                                               |
+| pkg/transport/        | HTTP transport that logs outgoing requests                                                       |
+| pkg/utils/            | String, date, byte, DSN, transaction, AWS, and Slack helpers                                     |
+| scripts/              | Build, validation, deployment, and DB scripts                                                    |
+| go.mod                | Go module definition                                                                             |
+| go.sum                | Go dependencies                                                                                  |
+| LICENSE               | License file                                                                                     |
 
 ## Installation
 
@@ -122,6 +135,21 @@ func main() {
   fmt.Println("DB connected")
 }
 ```
+
+## Configuration
+
+`config.NewConfig` takes the logger settings as `config.Setting` fields. `config.NewConfigFile` reads them from `<ConfigFileName>.yaml` in `ConfigPath` (`config.FileSetting`):
+
+```yaml
+logger:
+  formatter: json # json or text
+  out: stdout # only stdout is supported
+  level: info # logrus level name
+```
+
+Both functions panic on an unsupported value, and `NewConfigFile` also panics when the file cannot be read. A Slack client is created only when `SlackOauthAccessToken` (a field of either struct, not a YAML key) is not empty. A later change to the file is only logged; the logger is not reconfigured.
+
+The logrus logger redacts values of sensitive keys (such as `password`, `token`, or `clientIP`) passed to `WithField` and `WithFields`. Set `AllowSensitive` in `logger.LoggerConfig` to output them as is.
 
 ## Development
 
@@ -224,11 +252,22 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
 
 7. Run the Gin example (example/gin1):
 
+   It needs reachable MySQL, PostgreSQL, Redis, and S3-compatible servers, which the devcontainer does not start. Set these environment variables first; it exits if a required one is empty.
+
+   | Variable                                                                                    | Required |
+   | ------------------------------------------------------------------------------------------- | -------- |
+   | `MYSQL_DBNAME`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `MYSQL_SERVER`, `MYSQL_PORT`           | yes      |
+   | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DBNAME`  | yes      |
+   | `S3_REGION`, `S3_ID`, `S3_SECRET`, `REDIS_ADDR`                                             | yes      |
+   | `S3_ENDPOINT`, `S3_TOKEN`, `REDIS_Username`, `REDIS_Password`                               | no       |
+
+   The `example/mysql`, `example/postgres`, and `example/s3` programs read the variables with the matching prefix.
+
    ```bash
    cd example/gin1
    go run ./...
    # or from repo root
-   # bash ./scripts/go/validate.sh ./example/gin1/
+   # go run ./example/gin1
    ```
 
 8. Test the server (default port 8080):
