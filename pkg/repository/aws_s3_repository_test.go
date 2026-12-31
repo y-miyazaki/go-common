@@ -617,3 +617,34 @@ func TestAWSS3Repository_FileUploads_SendWholeFile(t *testing.T) {
 		})
 	}
 }
+
+// failingReadSeeker fails on Read or Seek with the configured error.
+type failingReadSeeker struct {
+	readErr error
+	seekErr error
+}
+
+func (f failingReadSeeker) Read([]byte) (int, error) {
+	if f.readErr != nil {
+		return 0, f.readErr
+	}
+	return 0, io.EOF
+}
+
+func (f failingReadSeeker) Seek(int64, int) (int64, error) {
+	return 0, f.seekErr
+}
+
+// TestDetectContentType_Errors verifies that read and seek errors are returned.
+func TestDetectContentType_Errors(t *testing.T) {
+	t.Parallel()
+
+	errRead := errors.New("read failed")
+	errSeek := errors.New("seek failed")
+
+	_, err := detectContentType(failingReadSeeker{readErr: errRead})
+	require.ErrorIs(t, err, errRead)
+
+	_, err = detectContentType(failingReadSeeker{seekErr: errSeek})
+	require.ErrorIs(t, err, errSeek)
+}
