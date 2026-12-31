@@ -492,3 +492,22 @@ func TestAWSCognitoRepository_LoginWithoutRefreshToken(t *testing.T) {
 	require.Equal(t, "access", token.AccessToken)
 	require.Empty(t, token.RefreshToken)
 }
+
+// TestAWSCognitoRepository_AuthWithoutAccessToken verifies that a result without an access token is an error.
+func TestAWSCognitoRepository_AuthWithoutAccessToken(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	mockClient := mocks.NewMockAWSCognitoIdentityProviderClientInterface(ctrl)
+	repo := NewAWSCognitoRepositoryWithInterface(mockClient, "pool", "client", "client-secret")
+
+	mockClient.EXPECT().AdminInitiateAuth(gomock.Any(), gomock.Any()).
+		Return(&cognitoidentityprovider.AdminInitiateAuthOutput{AuthenticationResult: &types.AuthenticationResultType{}}, nil).
+		Times(2)
+
+	_, err := repo.Login(context.Background(), "user", "password")
+	require.ErrorIs(t, err, ErrAWSCognitoAuthenticationResultNotFound)
+
+	_, err = repo.RefreshToken(context.Background(), "refresh", "user")
+	require.ErrorIs(t, err, ErrAWSCognitoAuthenticationResultNotFound)
+}
