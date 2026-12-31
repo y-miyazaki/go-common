@@ -12,7 +12,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/account v1.45.0
 	github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.66.3
 	github.com/aws/aws-sdk-go-v2/service/cloudwatchlogs v1.96.1
-	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.82.3
+	github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider v1.83.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
 	github.com/aws/aws-sdk-go-v2/service/secretsmanager v1.53.3
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.83.2
