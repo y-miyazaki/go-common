@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -557,4 +558,62 @@ func TestAWSS3Repository_DownloadObject(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, expectedOutput, result)
+}
+
+// TestAWSS3Repository_FileUploads_SendWholeFile verifies that every file upload method
+// sends the whole file with the content type detected from its head.
+func TestAWSS3Repository_FileUploads_SendWholeFile(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		content     string
+		contentType string
+	}{
+		{name: "empty file", content: "", contentType: "text/plain; charset=utf-8"},
+		{name: "shorter than sniff buffer", content: "short text", contentType: "text/plain; charset=utf-8"},
+		{name: "exactly sniff buffer", content: strings.Repeat("a", 512), contentType: "text/plain; charset=utf-8"},
+		{name: "longer than sniff buffer", content: strings.Repeat("a", 512) + "tail", contentType: "text/plain; charset=utf-8"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctrl := gomock.NewController(t)
+			repo, mockClient, mockUploader, _, _, mockTransfer := newS3RepoWithTransfer(t, ctrl)
+			filePath := filepath.Join(t.TempDir(), "upload.txt")
+			require.NoError(t, os.WriteFile(filePath, []byte(tt.content), 0o600))
+
+			check := func(method string, body io.Reader, contentType *string) {
+				got, err := io.ReadAll(body)
+				require.NoError(t, err, method)
+				require.Equal(t, tt.content, string(got), method)
+				require.NotNil(t, contentType, method)
+				require.Equal(t, tt.contentType, *contentType, method)
+			}
+			mockClient.EXPECT().PutObject(gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, input *s3.PutObjectInput, _ ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
+					check("PutObjectFile", input.Body, input.ContentType)
+					return &s3.PutObjectOutput{}, nil
+				})
+			mockUploader.EXPECT().Upload(gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, input *s3.PutObjectInput, _ ...func(*manager.Uploader)) (*manager.UploadOutput, error) {
+					check("Upload", input.Body, input.ContentType)
+					return &manager.UploadOutput{}, nil
+				})
+			mockTransfer.EXPECT().UploadObject(gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, input *transfermanager.UploadObjectInput, _ ...func(*transfermanager.Options)) (*transfermanager.UploadObjectOutput, error) {
+					check("UploadObject", input.Body, input.ContentType)
+					return &transfermanager.UploadObjectOutput{}, nil
+				})
+
+			_, err := repo.PutObjectFile("test-bucket", "test-key", filePath)
+			require.NoError(t, err)
+			_, err = repo.Upload("test-bucket", "test-key", filePath)
+			require.NoError(t, err)
+			_, err = repo.UploadObject("test-bucket", "test-key", filePath)
+			require.NoError(t, err)
+		})
+	}
 }
