@@ -6,7 +6,7 @@ import (
 	"gorm.io/gorm"
 )
 
-// TransactionGorm automatically performs transactions (Begin/Commit/Rollback) between specified func...
+// TransactionGorm automatically performs transactions (Begin/Commit/Rollback) around the specified function.
 // It starts a transaction, executes the provided function, and commits on success or rolls back on error.
 func TransactionGorm(db *gorm.DB, f func(db *gorm.DB) error) error {
 	// Track if transaction was committed successfully

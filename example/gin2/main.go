@@ -11,7 +11,7 @@ import (
 func main() {
 	const corsMaxAgeHours = 12
 	router := gin.Default()
-	// CORS for https://foo.com and https://github.com origins, allowing:
+	// CORS for the https://foo.com origin, allowing:
 	// - PUT and PATCH methods
 	// - Origin header
 	// - Credentials share

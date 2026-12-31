@@ -22,7 +22,7 @@ import (
 )
 
 var (
-	errTestS3GetObject     = errors.New("object not found")
+	errTestS3GetObject      = errors.New("object not found")
 	errTestS3DownloadObject = errors.New("download object failed")
 )
 

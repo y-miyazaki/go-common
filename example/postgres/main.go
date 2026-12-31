@@ -47,7 +47,7 @@ func main() {
 	}
 
 	// --------------------------------------------------------------
-	// MySQL
+	// Postgres
 	// --------------------------------------------------------------
 	postgresUser := os.Getenv("POSTGRES_USER")
 	postgresPassword := os.Getenv("POSTGRES_PASSWORD")
@@ -59,16 +59,14 @@ func main() {
 			DSN:                  db.GetPostgresDsn(postgresUser, postgresPassword, postgresHost, postgresPort, postgresDBname, "sslmode=disable TimeZone=Asia/Tokyo"),
 			PreferSimpleProtocol: true, // disables implicit prepared statement usage
 		},
-		DBConfig: infrastructure.DBConfig{
-			// ConnMaxLifetime sets max life time(sec)
-			ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
-			// ConnMaxIdletime sets max idle time(sec)
-			ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
-			// MaxIdleConns sets idle connection
-			MaxIdleConns: maxIdleConnections,
-			// MaxOpenConns sets max connection
-			MaxOpenConns: maxOpenConnections,
-		},
+		// ConnMaxLifetime sets max life time
+		ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
+		// ConnMaxIdletime sets max idle time
+		ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
+		// MaxIdleConns sets idle connection
+		MaxIdleConns: maxIdleConnections,
+		// MaxOpenConns sets max connection
+		MaxOpenConns: maxOpenConnections,
 	}
 	database := infrastructure.NewPostgres(postgresConfig, gc)
 

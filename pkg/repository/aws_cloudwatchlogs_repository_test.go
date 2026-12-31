@@ -406,8 +406,8 @@ func TestAWSCloudWatchLogsRepository_DescribeMetricFilters(t *testing.T) {
 			wantErrMsg: "cloudwatchlogs DescribeMetricFilters",
 		},
 		{
-			name:  "nil input",
-			input: nil,
+			name:       "nil input",
+			input:      nil,
 			wantErrMsg: "DescribeMetricFiltersInput cannot be nil",
 		},
 	}

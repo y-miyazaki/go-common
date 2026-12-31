@@ -44,7 +44,6 @@ func GinCors(
 		// validate origin
 		if !cs.validateOrigin(origin) {
 			c.AbortWithStatus(http.StatusForbidden)
-			c.Next()
 			return
 		}
 

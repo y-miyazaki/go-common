@@ -73,7 +73,7 @@ func (l *GormSlog) Info(ctx context.Context, msg string, data ...any) {
 	}
 }
 
-// LogMode log mode.
+// LogMode ignores the given level and returns the logger unchanged.
 func (l *GormSlog) LogMode(level logger.LogLevel) logger.Interface {
 	// Keep the signature stable, but avoid unused-param lint failures.
 	_ = level

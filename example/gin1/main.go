@@ -99,16 +99,14 @@ func main() {
 			DontSupportRenameColumn:   true,              // `change` when rename column, rename column not supported before MySQL 8, MariaDB
 			SkipInitializeWithVersion: false,             // auto configure based on currently MySQL version
 		},
-		DBConfig: infrastructure.DBConfig{
-			// ConnMaxLifetime sets max life time(sec)
-			ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
-			// ConnMaxIdletime sets max idle time(sec)
-			ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
-			// MaxIdleConns sets idle connection
-			MaxIdleConns: maxIdleConnections,
-			// MaxOpenConns sets max connection
-			MaxOpenConns: maxOpenConnections,
-		},
+		// ConnMaxLifetime sets max life time
+		ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
+		// ConnMaxIdletime sets max idle time
+		ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
+		// MaxIdleConns sets idle connection
+		MaxIdleConns: maxIdleConnections,
+		// MaxOpenConns sets max connection
+		MaxOpenConns: maxOpenConnections,
 	}
 	mysqlDB := infrastructure.NewMySQL(mysqlConfig, gc)
 	defer closeDB(log, mysqlDB)
@@ -126,16 +124,14 @@ func main() {
 			DSN:                  db.GetPostgresDsn(postgresUser, postgresPassword, postgresHost, postgresPort, postgresDBname, "sslmode=disable TimeZone=Asia/Tokyo"),
 			PreferSimpleProtocol: true, // disables implicit prepared statement usage
 		},
-		DBConfig: infrastructure.DBConfig{
-			// ConnMaxLifetime sets max life time(sec)
-			ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
-			// ConnMaxIdletime sets max idle time(sec)
-			ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
-			// MaxIdleConns sets idle connection
-			MaxIdleConns: maxIdleConnections,
-			// MaxOpenConns sets max connection
-			MaxOpenConns: maxOpenConnections,
-		},
+		// ConnMaxLifetime sets max life time
+		ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
+		// ConnMaxIdletime sets max idle time
+		ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
+		// MaxIdleConns sets idle connection
+		MaxIdleConns: maxIdleConnections,
+		// MaxOpenConns sets max connection
+		MaxOpenConns: maxOpenConnections,
 	}
 	postgresDB := infrastructure.NewPostgres(postgresConfig, gc)
 	defer closeDB(log, postgresDB)
@@ -176,7 +172,7 @@ func main() {
 	h := handler.NewHTTPHandler(log, mysqlDB, postgresDB, awsS3Repository, redisRepository)
 
 	router := gin.Default()
-	// CORS for https://foo.com and https://github.com origins, allowing:
+	// CORS for the https://foo.com origin, allowing:
 	// - PUT and PATCH methods
 	// - Origin header
 	// - Credentials share
@@ -219,7 +215,7 @@ func main() {
 		if err = server.Shutdown(ctx); err != nil {
 			log.WithField("err", err).Error("server Shutdown")
 		}
-	}, syscall.SIGTERM, syscall.SIGKILL, syscall.SIGINT, os.Interrupt)
+	}, syscall.SIGTERM, syscall.SIGINT, os.Interrupt)
 
 	err = server.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
