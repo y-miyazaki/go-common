@@ -89,7 +89,7 @@ func (l *GormZap) Info(_ context.Context, msg string, data ...any) { // nolint:u
 	}
 }
 
-// LogMode log mode(same logrus.level)
+// LogMode ignores the given level and returns the logger unchanged.
 func (l *GormZap) LogMode(_ logger.LogLevel) logger.Interface { // nolint:unused
 	newlogger := l
 	return newlogger

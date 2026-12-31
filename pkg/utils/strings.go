@@ -1,7 +1,6 @@
 package utils // nolint:revive
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -77,10 +76,9 @@ func ConvertToString(input any) (string, error) {
 
 // GetStringFromReadCloser gets string
 func GetStringFromReadCloser(r io.ReadCloser) (string, error) {
-	buf := new(bytes.Buffer)
-	_, err := buf.ReadFrom(r)
+	b, err := GetBufferFromReadCloser(r)
 	if err != nil {
-		return "", fmt.Errorf("read from reader: %w", err)
+		return "", err //nolint:wrapcheck // already wrapped in this package
 	}
-	return buf.String(), nil
+	return string(b), nil
 }

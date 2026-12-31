@@ -7,7 +7,8 @@ import (
 )
 
 // DetectSignal detects signals and sets func to process for a specific signal.
-// syscall.SIGTERM or syscall.SIGKILL or os.Interrupt to describe what to do when the target container or OS stops.
+// Pass syscall.SIGTERM or os.Interrupt to describe what to do when the target container or OS stops.
+// SIGKILL cannot be caught.
 func DetectSignal(f func(sig os.Signal), sig ...os.Signal) {
 	go func() {
 		s := make(chan os.Signal, 1)

@@ -31,9 +31,9 @@ type SQLServerConfig struct {
 
 // DBConfig set configurations.
 type DBConfig struct {
-	// ConnMaxLifetime sets max life time(sec)
+	// ConnMaxLifetime sets max life time
 	ConnMaxLifetime time.Duration
-	// ConnMaxIdletime sets max idle time(sec)
+	// ConnMaxIdletime sets max idle time
 	ConnMaxIdletime time.Duration
 	// MaxIdleConns sets idle connection
 	MaxIdleConns int

@@ -44,7 +44,6 @@ func redisIntResult(val int64) *redis.IntCmd {
 	return cmd
 }
 
-
 func redisBoolResult(val bool) *redis.BoolCmd {
 	cmd := redis.NewBoolCmd(context.Background())
 	cmd.SetVal(val)

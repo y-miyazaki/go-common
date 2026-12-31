@@ -29,6 +29,12 @@ type Setting struct {
 
 // NewConfig sets base configurations.
 func NewConfig(setting *Setting) *Config {
+	return buildConfig(setting.LoggerFormatter, setting.LoggerOut, setting.LoggerLevel, setting.SlackOauthAccessToken)
+}
+
+// buildConfig builds the logger and, when a token is given, the Slack client.
+// It panics on an unsupported formatter, out, or level.
+func buildConfig(loggerFormatter, loggerOut, loggerLevel, slackOauthAccessToken string) *Config {
 	config := &Config{
 		Logger:      nil,
 		SlackClient: nil,
@@ -48,7 +54,7 @@ func NewConfig(setting *Setting) *Config {
 	}
 
 	// formatter
-	formatter := strings.ToLower(setting.LoggerFormatter)
+	formatter := strings.ToLower(loggerFormatter)
 	switch formatter {
 	case "json":
 		l.Formatter = &logrus.JSONFormatter{
@@ -83,7 +89,7 @@ func NewConfig(setting *Setting) *Config {
 	}
 
 	// out
-	out := strings.ToLower(setting.LoggerOut)
+	out := strings.ToLower(loggerOut)
 	switch out {
 	case "stdout":
 		l.Out = os.Stdout
@@ -92,7 +98,7 @@ func NewConfig(setting *Setting) *Config {
 	}
 
 	// level
-	level, err := logrus.ParseLevel(setting.LoggerLevel)
+	level, err := logrus.ParseLevel(loggerLevel)
 	if err != nil {
 		panic(fmt.Sprintf("level can't set %v", level))
 	}
@@ -102,10 +108,10 @@ func NewConfig(setting *Setting) *Config {
 	// -------------------------------------------------------------
 	// set Slack
 	// -------------------------------------------------------------
-	if setting.SlackOauthAccessToken != "" {
+	if slackOauthAccessToken != "" {
 		config.SlackClient = infrastructure.NewSlack(
 			&infrastructure.SlackConfig{
-				OauthAccessToken: setting.SlackOauthAccessToken,
+				OauthAccessToken: slackOauthAccessToken,
 			},
 		)
 	}

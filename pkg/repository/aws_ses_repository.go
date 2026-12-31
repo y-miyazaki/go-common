@@ -61,31 +61,9 @@ func (r *AWSSESRepository) SendBulkEmail(ctx context.Context, from string, reply
 
 // SendEmail sends email.
 func (r *AWSSESRepository) SendEmail(ctx context.Context, from string, to, replyTo []string, subject, contentText, contentHTML string) (*sesv2.SendEmailOutput, error) {
-	res, err := r.Client.SendEmail(ctx, &sesv2.SendEmailInput{
-		ConfigurationSetName: r.configurationSetName,
-		FromEmailAddress:     aws.String(from),
-		Destination: &types.Destination{
-			ToAddresses: to,
-		},
-		ReplyToAddresses: replyTo,
-		Content: &types.EmailContent{
-			Simple: &types.Message{
-				Body: &types.Body{
-					Text: &types.Content{
-						Charset: aws.String("UTF-8"),
-						Data:    aws.String(contentText),
-					},
-					Html: &types.Content{
-						Charset: aws.String("UTF-8"),
-						Data:    aws.String(contentHTML),
-					},
-				},
-				Subject: &types.Content{
-					Charset: aws.String("UTF-8"),
-					Data:    aws.String(subject),
-				},
-			},
-		},
+	res, err := r.sendSimpleEmail(ctx, from, to, replyTo, subject, &types.Body{
+		Text: utf8Content(contentText),
+		Html: utf8Content(contentHTML),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("ses SendEmail: %w", err)
@@ -95,28 +73,7 @@ func (r *AWSSESRepository) SendEmail(ctx context.Context, from string, to, reply
 
 // SendHTMLEmail sends HTML email.
 func (r *AWSSESRepository) SendHTMLEmail(ctx context.Context, from string, to, replyTo []string, subject, content string) (*sesv2.SendEmailOutput, error) {
-	res, err := r.Client.SendEmail(ctx, &sesv2.SendEmailInput{
-		ConfigurationSetName: r.configurationSetName,
-		FromEmailAddress:     aws.String(from),
-		Destination: &types.Destination{
-			ToAddresses: to,
-		},
-		ReplyToAddresses: replyTo,
-		Content: &types.EmailContent{
-			Simple: &types.Message{
-				Body: &types.Body{
-					Html: &types.Content{
-						Charset: aws.String("UTF-8"),
-						Data:    aws.String(content),
-					},
-				},
-				Subject: &types.Content{
-					Charset: aws.String("UTF-8"),
-					Data:    aws.String(subject),
-				},
-			},
-		},
-	})
+	res, err := r.sendSimpleEmail(ctx, from, to, replyTo, subject, &types.Body{Html: utf8Content(content)})
 	if err != nil {
 		return nil, fmt.Errorf("ses SendHTMLEmail: %w", err)
 	}
@@ -125,7 +82,18 @@ func (r *AWSSESRepository) SendHTMLEmail(ctx context.Context, from string, to, r
 
 // SendTextEmail sends text email.
 func (r *AWSSESRepository) SendTextEmail(ctx context.Context, from string, to, replyTo []string, subject, content string) (*sesv2.SendEmailOutput, error) {
-	res, err := r.Client.SendEmail(ctx, &sesv2.SendEmailInput{
+	res, err := r.sendSimpleEmail(ctx, from, to, replyTo, subject, &types.Body{Text: utf8Content(content)})
+	if err != nil {
+		return nil, fmt.Errorf("ses SendTextEmail: %w", err)
+	}
+	return res, nil
+}
+
+// sendSimpleEmail sends a simple (non-template) email with the given body.
+// The returned error is not wrapped: callers add their own operation name.
+func (r *AWSSESRepository) sendSimpleEmail(ctx context.Context, from string, to, replyTo []string, subject string, body *types.Body) (*sesv2.SendEmailOutput, error) {
+	// nolint: wrapcheck
+	return r.Client.SendEmail(ctx, &sesv2.SendEmailInput{
 		ConfigurationSetName: r.configurationSetName,
 		FromEmailAddress:     aws.String(from),
 		Destination: &types.Destination{
@@ -134,21 +102,17 @@ func (r *AWSSESRepository) SendTextEmail(ctx context.Context, from string, to, r
 		ReplyToAddresses: replyTo,
 		Content: &types.EmailContent{
 			Simple: &types.Message{
-				Body: &types.Body{
-					Text: &types.Content{
-						Charset: aws.String("UTF-8"),
-						Data:    aws.String(content),
-					},
-				},
-				Subject: &types.Content{
-					Charset: aws.String("UTF-8"),
-					Data:    aws.String(subject),
-				},
+				Body:    body,
+				Subject: utf8Content(subject),
 			},
 		},
 	})
-	if err != nil {
-		return nil, fmt.Errorf("ses SendTextEmail: %w", err)
+}
+
+// utf8Content returns SES content encoded as UTF-8.
+func utf8Content(data string) *types.Content {
+	return &types.Content{
+		Charset: aws.String("UTF-8"),
+		Data:    aws.String(data),
 	}
-	return res, nil
 }

@@ -40,8 +40,9 @@ type SlogLogger struct {
 
 // NewSlogLogger creates a new SlogLogger instance with the specified configuration.
 // If cfg is nil, default configuration will be used.
+// Otherwise an empty Output or Format in cfg is overwritten with its default.
 func NewSlogLogger(cfg *SlogConfig) *SlogLogger {
-	// Keep the original parameter untouched to satisfy revive.
+	// Assign to a local variable to satisfy revive; conf points to the same struct as cfg.
 	conf := cfg
 	if conf == nil {
 		conf = &SlogConfig{}

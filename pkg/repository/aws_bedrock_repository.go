@@ -40,9 +40,11 @@ func NewAWSBedrockRepositoryWithInterface(c AWSBedrockClientInterface) *AWSBedro
 	return &AWSBedrockRepository{Client: c}
 }
 
-// Converse wraps the Converse API for conversation-based models. It returns extracted text when possible.
+// Converse calls the Converse API with the model ID only and returns message marshaled as JSON.
+// message is not sent to the model and the response is not returned.
+// To send messages or read the response, use the SDK client directly.
 func (r *AWSBedrockRepository) Converse(ctx context.Context, modelID string, message any) (string, error) {
-	// For convenience, marshal message to JSON and pass as Message Content per docs.
+	// message is only marshaled for the return value.
 	b, err := json.Marshal(message)
 	if err != nil {
 		return "", fmt.Errorf("marshal message: %w", err)
@@ -76,9 +78,9 @@ func (r *AWSBedrockRepository) InvokeModel(ctx context.Context, modelID string, 
 	return out.Body, nil
 }
 
-// InvokeModelWithFile calls the Bedrock Runtime InvokeModel API with a file attachment.
-// It reads the file from the provided filePath and returns the file data as bytes.
-// The caller is responsible for constructing the appropriate payload structure for their model.
+// InvokeModelWithFile checks that the file can be read and calls the Bedrock Runtime InvokeModel API with payload.
+// It reads the file from the provided filePath and returns the raw response body.
+// The file content is not added to the request: the caller must include it in payload.
 func (r *AWSBedrockRepository) InvokeModelWithFile(ctx context.Context, modelID, filePath string, payload []byte) ([]byte, error) {
 	// Read file content
 	file, err := os.Open(filepath.Clean(filePath))
@@ -86,9 +88,7 @@ func (r *AWSBedrockRepository) InvokeModelWithFile(ctx context.Context, modelID,
 		return nil, fmt.Errorf("open file: %w", err)
 	}
 	defer func() {
-		if closeErr := file.Close(); closeErr != nil {
-			err = fmt.Errorf("close file: %w", closeErr)
-		}
+		_ = file.Close() // read-only file: a close error does not affect the result
 	}()
 
 	fileData, err := io.ReadAll(file)

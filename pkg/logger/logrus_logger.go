@@ -27,18 +27,6 @@ func NewLogger(logger *logrus.Logger, cfg ...*LoggerConfig) *Logger {
 		l = logger
 	}
 
-	// Log as JSON instead of the default ASCII formatter.
-	if l.Formatter != nil {
-		l.SetFormatter(l.Formatter)
-	}
-	// Output to stdout instead of the default stderr
-	// Can be any io.Writer, see below for File example
-	if l.Out != nil {
-		l.SetOutput(l.Out)
-	}
-	// Only log the warning severity or above.
-	l.SetLevel(l.Level)
-
 	var config *LoggerConfig
 	if len(cfg) > 0 {
 		config = cfg[0]

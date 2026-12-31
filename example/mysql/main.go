@@ -65,16 +65,14 @@ func main() {
 			DontSupportRenameColumn:   true,              // `change` when rename column, rename column not supported before MySQL 8, MariaDB
 			SkipInitializeWithVersion: false,             // auto configure based on currently MySQL version
 		},
-		DBConfig: infrastructure.DBConfig{
-			// ConnMaxLifetime sets max life time(sec)
-			ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
-			// ConnMaxIdletime sets max idle time(sec)
-			ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
-			// MaxIdleConns sets idle connection
-			MaxIdleConns: maxIdleConnections,
-			// MaxOpenConns sets max connection
-			MaxOpenConns: maxOpenConnections,
-		},
+		// ConnMaxLifetime sets max life time
+		ConnMaxLifetime: time.Minute * connectionLifetimeMinutes,
+		// ConnMaxIdletime sets max idle time
+		ConnMaxIdletime: time.Minute * connectionLifetimeMinutes,
+		// MaxIdleConns sets idle connection
+		MaxIdleConns: maxIdleConnections,
+		// MaxOpenConns sets max connection
+		MaxOpenConns: maxOpenConnections,
 	}
 	database := infrastructure.NewMySQL(mysqlConfig, gc)
 

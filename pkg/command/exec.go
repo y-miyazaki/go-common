@@ -22,6 +22,8 @@ func CombinedOutput(command string, output bool, options ...string) (string, err
 }
 
 // CombinedOutputStr execute exec.CommandContext and output command.
+// command is run by "sh -c": do not build it from untrusted input.
+// When output is true, the command and its output are logged as is: do not pass secrets.
 func CombinedOutputStr(command string, output bool) (string, error) { // nolint:revive // output is a valid flag parameter
 	ctx := context.Background()
 	out, err := exec.CommandContext(ctx, "sh", "-c", command).CombinedOutput() //nolint:gosec // G204: intentional - this function is designed to execute arbitrary shell commands // nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command

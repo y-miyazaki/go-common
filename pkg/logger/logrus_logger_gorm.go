@@ -72,16 +72,13 @@ func NewLoggerGorm(c *GormSetting) *Gorm {
 	}
 
 	if c != nil && c.Logger != nil {
-		// Log as JSON instead of the default ASCII formatter.
+		// Copy formatter, output and level from the given logger.
 		if c.Logger.Formatter != nil {
 			l.SetFormatter(c.Logger.Formatter)
 		}
-		// Output to stdout instead of the default stderr
-		// Can be any io.Writer, see below for File example
 		if c.Logger.Out != nil {
 			l.SetOutput(c.Logger.Out)
 		}
-		// Only log the warning severity or above.
 		l.SetLevel(c.Logger.Level)
 	}
 
@@ -106,7 +103,7 @@ func (l *Gorm) Info(ctx context.Context, msg string, data ...any) {
 	}
 }
 
-// LogMode log mode(same logrus.level)
+// LogMode ignores the given level and returns the logger unchanged.
 func (l *Gorm) LogMode(_ logger.LogLevel) logger.Interface { // nolint:unused
 	newlogger := l
 	return newlogger

@@ -26,11 +26,11 @@ type RedisClientInterface interface {
 	Exists(_ context.Context, _ ...string) *redis.IntCmd
 	// Get Redis `GET key` command.
 	Get(_ context.Context, _ string) *redis.StringCmd
-	// GetBit Redis `GETBIT key start end` command.
+	// GetBit Redis `GETBIT key offset` command.
 	GetBit(_ context.Context, _ string, _ int64) *redis.IntCmd
 	// GetRange Redis `GETRANGE key start end` command.
 	GetRange(_ context.Context, _ string, _, _ int64) *redis.StringCmd
-	// GetSet Redis `GETSET key` command.
+	// GetSet Redis `GETSET key value` command.
 	GetSet(_ context.Context, _ string, _ any) *redis.StringCmd
 	// Incr Redis `INCR key` command.
 	Incr(_ context.Context, _ string) *redis.IntCmd
@@ -48,13 +48,13 @@ type RedisClientInterface interface {
 	Ping(_ context.Context) *redis.StatusCmd
 	// Set Redis `SET key value [expiration]` command.
 	Set(_ context.Context, _ string, _ any, _ time.Duration) *redis.StatusCmd
-	// SetBit Redis `SETBIT key value offset value` command.
+	// SetBit Redis `SETBIT key offset value` command.
 	SetBit(_ context.Context, _ string, _ int64, _ int) *redis.IntCmd
-	// SetEx Redis `SETEX key value expiration` command.
+	// SetEx Redis `SETEX key seconds value` command.
 	SetEx(_ context.Context, _ string, _ any, _ time.Duration) *redis.StatusCmd
 	// SetNX Redis `SETNX key value [expiration]` command.
 	SetNX(_ context.Context, _ string, _ any, _ time.Duration) *redis.BoolCmd
-	// SetRange Redis `SETRANGE key start end` command.
+	// SetRange Redis `SETRANGE key offset value` command.
 	SetRange(_ context.Context, _ string, _ int64, _ string) *redis.IntCmd
 	// TTL Redis `TTL key` command.
 	TTL(_ context.Context, _ string) *redis.DurationCmd
@@ -153,7 +153,7 @@ func (r *RedisRepository) Get(c context.Context, key string) (string, error) {
 	return res, nil
 }
 
-// GetBit Redis `GETBIT key start end` command.
+// GetBit Redis `GETBIT key offset` command.
 func (r *RedisRepository) GetBit(c context.Context, key string, offset int64) (int64, error) {
 	res, err := r.Client.GetBit(c, key, offset).Result()
 	if err != nil {
@@ -171,8 +171,7 @@ func (r *RedisRepository) GetRange(c context.Context, key string, start, end int
 	return res, nil
 }
 
-// GetSet Redis `GETSET key` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
+// GetSet Redis `GETSET key value` command.
 func (r *RedisRepository) GetSet(c context.Context, key string, value any) (string, error) {
 	res, err := r.Client.GetSet(c, key, value).Result()
 	if err != nil {
@@ -207,7 +206,6 @@ func (r *RedisRepository) IncrByfloat(c context.Context, key string, value float
 }
 
 // MGet Redis `MGET keys...` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
 func (r *RedisRepository) MGet(c context.Context, keys ...string) ([]any, error) {
 	res, err := r.Client.MGet(c, keys...).Result()
 	if err != nil {
@@ -217,7 +215,6 @@ func (r *RedisRepository) MGet(c context.Context, keys ...string) ([]any, error)
 }
 
 // MSet Redis `MSET key value key2 value2...` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
 func (r *RedisRepository) MSet(c context.Context, values ...any) (string, error) {
 	res, err := r.Client.MSet(c, values...).Result()
 	if err != nil {
@@ -227,7 +224,6 @@ func (r *RedisRepository) MSet(c context.Context, values ...any) (string, error)
 }
 
 // MSetNX Redis `MSETNX key value key2 value2...` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
 func (r *RedisRepository) MSetNX(c context.Context, values ...any) (bool, error) {
 	res, err := r.Client.MSetNX(c, values...).Result()
 	if err != nil {
@@ -245,7 +241,6 @@ func (r *RedisRepository) Ping(c context.Context) error {
 }
 
 // Set Redis `SET key value [expiration]` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
 func (r *RedisRepository) Set(c context.Context, key string, value any, expiration time.Duration) error {
 	if err := r.Client.Set(c, key, value, expiration).Err(); err != nil {
 		return fmt.Errorf("redis Set: %w", err)
@@ -253,7 +248,7 @@ func (r *RedisRepository) Set(c context.Context, key string, value any, expirati
 	return nil
 }
 
-// SetBit Redis `SETBIT key value offset value` command.
+// SetBit Redis `SETBIT key offset value` command.
 func (r *RedisRepository) SetBit(c context.Context, key string, offset int64, value int) error {
 	if err := r.Client.SetBit(c, key, offset, value).Err(); err != nil {
 		return fmt.Errorf("redis SetBit: %w", err)
@@ -261,8 +256,7 @@ func (r *RedisRepository) SetBit(c context.Context, key string, offset int64, va
 	return nil
 }
 
-// SetEX Redis `SETEX key value expiration` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
+// SetEX Redis `SETEX key seconds value` command.
 func (r *RedisRepository) SetEX(c context.Context, key string, value any, expiration time.Duration) error {
 	if err := r.Client.SetEx(c, key, value, expiration).Err(); err != nil {
 		return fmt.Errorf("redis SetEX: %w", err)
@@ -271,7 +265,6 @@ func (r *RedisRepository) SetEX(c context.Context, key string, value any, expira
 }
 
 // SetNX Redis `SETNX key value [expiration]` command.
-// nolint:revive // keep interface{} for Go 1.16 compatibility
 func (r *RedisRepository) SetNX(c context.Context, key string, value any, expiration time.Duration) error {
 	if err := r.Client.SetNX(c, key, value, expiration).Err(); err != nil {
 		return fmt.Errorf("redis SetNX: %w", err)
@@ -279,7 +272,7 @@ func (r *RedisRepository) SetNX(c context.Context, key string, value any, expira
 	return nil
 }
 
-// SetRange Redis `SETRANGE key start end` command.
+// SetRange Redis `SETRANGE key offset value` command.
 func (r *RedisRepository) SetRange(c context.Context, key string, offset int64, value string) (int64, error) {
 	res, err := r.Client.SetRange(c, key, offset, value).Result()
 	if err != nil {
