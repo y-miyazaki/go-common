@@ -187,12 +187,12 @@ This section explains how to set up a local, non-containerized development works
 
 ### Local development environment (devcontainer)
 
-This section describes how to use a VS Code devcontainer to create a reproducible development environment. The devcontainer provides consistent tool versions and preconfigured mounts so contributors can work with the same development setup.
+This section describes how to use a devcontainer in Grok Build (formerly Cursor) to create a reproducible development environment. The devcontainer provides consistent tool versions and preconfigured mounts so contributors can work with the same development setup.
 
 #### Requirements
 
 - [Grok Build](https://grok.com/product/download#build)
-  - [Extension: Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+  - Dev Containers extension (install it from the Extensions view)
 - Docker (choose one of the following options):
   - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (recommended for Windows/macOS)
   - [Docker Engine](https://docs.docker.com/engine/) (for Linux)
@@ -213,7 +213,10 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
    mkdir -p env/common/tmp/gh
    touch env/common/tmp/.gitconfig
    cp -p .vscode/settings-example.json .vscode/settings.json
+   cp -p env/example/.devcontainer/cursor/devcontainer.default.json .devcontainer/devcontainer.json
    ```
+
+   The second `cp` replaces the tracked `.devcontainer/devcontainer.json` with the Grok Build (Cursor) example; do not commit that change. Other variants (`minimal*`) are in the same directory; see [the devcontainer rules](env/example/.devcontainer/CLAUDE.md).
 
 3. Configure .gitconfig  
    The following excerpt is a locally mounted file; update values for your name and email.
@@ -234,7 +237,7 @@ This section describes how to use a VS Code devcontainer to create a reproducibl
        directory = /workspace
    ```
 
-4. Launch devcontainer from Visual Studio Code  
+4. Launch devcontainer from Grok Build  
    Open the command palette with `F1` or `Ctrl+Shift+P`, then run `Dev Containers: Open folder in Container` (or `Dev containers: Reopen in Container` / `Dev Containers: Rebuild Container`).
 
 5. Download Go modules:
