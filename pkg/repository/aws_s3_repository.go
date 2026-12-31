@@ -22,7 +22,8 @@ import (
 )
 
 const (
-	maxBufferSize int = 512
+	logCloseFileFailed     = "warning: failed to close file: %v"
+	maxBufferSize      int = 512
 )
 
 // AWSS3ClientInterface interface for mocking S3 client
@@ -204,7 +205,7 @@ func (r *AWSS3Repository) Download(bucket, key, filePath string) error {
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 
@@ -331,16 +332,13 @@ func (r *AWSS3Repository) PutObjectFile(bucket, key, filePath string) (*s3.PutOb
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
-	// Get content-type
-	buf := make([]byte, maxBufferSize)
-	_, err = file.Read(buf)
+	contentType, err := detectContentType(file)
 	if err != nil {
-		return nil, fmt.Errorf("read file: %w", err)
+		return nil, err //nolint:wrapcheck // already wrapped in this package
 	}
-	contentType := http.DetectContentType(buf)
 
 	out, err := r.Client.PutObject(context.TODO(), &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
@@ -379,17 +377,14 @@ func (r *AWSS3Repository) Upload(bucket, key, filePath string) (*manager.UploadO
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 
-	// Get content-type
-	buf := make([]byte, maxBufferSize)
-	_, err = file.Read(buf)
+	contentType, err := detectContentType(file)
 	if err != nil {
-		return nil, fmt.Errorf("read file: %w", err)
+		return nil, err //nolint:wrapcheck // already wrapped in this package
 	}
-	contentType := http.DetectContentType(buf)
 
 	out, err := r.uploader.Upload(context.Background(), &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
@@ -412,21 +407,13 @@ func (r *AWSS3Repository) UploadObject(bucket, key, filePath string) (*transferm
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 
-	// Get content-type
-	buf := make([]byte, maxBufferSize)
-	n, readErr := file.Read(buf)
-	if readErr != nil && !errors.Is(readErr, io.EOF) {
-		return nil, fmt.Errorf("read file: %w", readErr)
-	}
-	contentType := http.DetectContentType(buf[:n])
-
-	_, err = file.Seek(0, io.SeekStart)
+	contentType, err := detectContentType(file)
 	if err != nil {
-		return nil, fmt.Errorf("seek file: %w", err)
+		return nil, err //nolint:wrapcheck // already wrapped in this package
 	}
 
 	out, err := r.transferClient.UploadObject(context.Background(), &transfermanager.UploadObjectInput{
@@ -439,6 +426,20 @@ func (r *AWSS3Repository) UploadObject(bucket, key, filePath string) (*transferm
 		return nil, fmt.Errorf("s3 transfermanager UploadObject: %w", err)
 	}
 	return out, nil
+}
+
+// detectContentType detects the content type from the head of file
+// and rewinds file so that the caller can upload it from the beginning.
+func detectContentType(file io.ReadSeeker) (string, error) {
+	buf := make([]byte, maxBufferSize)
+	n, err := io.ReadFull(file, buf)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+		return "", fmt.Errorf("read file: %w", err)
+	}
+	if _, err = file.Seek(0, io.SeekStart); err != nil {
+		return "", fmt.Errorf("seek file: %w", err)
+	}
+	return http.DetectContentType(buf[:n]), nil
 }
 
 // normalizePath normalizes the path (removing any leading slash)
