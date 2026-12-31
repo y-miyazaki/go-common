@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"os"
 	"path/filepath"
 
@@ -45,7 +44,7 @@ func NewAWSBedrockRepositoryWithInterface(c AWSBedrockClientInterface) *AWSBedro
 // message is not sent to the model and the response is not returned.
 // To send messages or read the response, use the SDK client directly.
 func (r *AWSBedrockRepository) Converse(ctx context.Context, modelID string, message any) (string, error) {
-	// For convenience, marshal message to JSON and pass as Message Content per docs.
+	// message is only marshaled for the return value.
 	b, err := json.Marshal(message)
 	if err != nil {
 		return "", fmt.Errorf("marshal message: %w", err)
@@ -79,7 +78,7 @@ func (r *AWSBedrockRepository) InvokeModel(ctx context.Context, modelID string, 
 	return out.Body, nil
 }
 
-// InvokeModelWithFile calls the Bedrock Runtime InvokeModel API with a file attachment.
+// InvokeModelWithFile checks that the file can be read and calls the Bedrock Runtime InvokeModel API with payload.
 // It reads the file from the provided filePath and returns the raw response body.
 // The file content is not added to the request: the caller must include it in payload.
 func (r *AWSBedrockRepository) InvokeModelWithFile(ctx context.Context, modelID, filePath string, payload []byte) ([]byte, error) {
@@ -89,9 +88,7 @@ func (r *AWSBedrockRepository) InvokeModelWithFile(ctx context.Context, modelID,
 		return nil, fmt.Errorf("open file: %w", err)
 	}
 	defer func() {
-		if closeErr := file.Close(); closeErr != nil {
-			log.Printf("warning: failed to close file: %v", closeErr)
-		}
+		_ = file.Close() // read-only file: a close error does not affect the result
 	}()
 
 	fileData, err := io.ReadAll(file)
