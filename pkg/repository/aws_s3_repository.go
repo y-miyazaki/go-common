@@ -22,7 +22,8 @@ import (
 )
 
 const (
-	maxBufferSize int = 512
+	logCloseFileFailed     = "warning: failed to close file: %v"
+	maxBufferSize      int = 512
 )
 
 // AWSS3ClientInterface interface for mocking S3 client
@@ -204,7 +205,7 @@ func (r *AWSS3Repository) Download(bucket, key, filePath string) error {
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 
@@ -331,7 +332,7 @@ func (r *AWSS3Repository) PutObjectFile(bucket, key, filePath string) (*s3.PutOb
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 	contentType, err := detectContentType(file)
@@ -376,7 +377,7 @@ func (r *AWSS3Repository) Upload(bucket, key, filePath string) (*manager.UploadO
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 
@@ -406,7 +407,7 @@ func (r *AWSS3Repository) UploadObject(bucket, key, filePath string) (*transferm
 	}
 	defer func() {
 		if cErr := file.Close(); cErr != nil {
-			log.Printf("warning: failed to close file: %v", cErr)
+			log.Printf(logCloseFileFailed, cErr)
 		}
 	}()
 
