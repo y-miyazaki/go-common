@@ -449,3 +449,46 @@ func TestAWSCognitoToken_Struct(t *testing.T) {
 	require.Equal(t, "refresh-token-456", token.RefreshToken)
 	require.True(t, token.AccessTokenExpiresAt.After(time.Now()))
 }
+
+// TestAWSCognitoRepository_AuthWithoutResult verifies that Login and RefreshToken return an error
+// instead of panicking when Cognito answers with a challenge or without tokens.
+func TestAWSCognitoRepository_AuthWithoutResult(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	mockClient := mocks.NewMockAWSCognitoIdentityProviderClientInterface(ctrl)
+	repo := NewAWSCognitoRepositoryWithInterface(mockClient, "pool", "client", "client-secret")
+
+	mockClient.EXPECT().AdminInitiateAuth(gomock.Any(), gomock.Any()).
+		Return(&cognitoidentityprovider.AdminInitiateAuthOutput{ChallengeName: types.ChallengeNameTypeNewPasswordRequired}, nil).
+		Times(2)
+
+	token, err := repo.Login(context.Background(), "user", "password")
+	require.ErrorIs(t, err, ErrAWSCognitoAuthenticationResultNotFound)
+	require.ErrorContains(t, err, "NEW_PASSWORD_REQUIRED")
+	require.Equal(t, AWSCognitoToken{}, token)
+
+	token, err = repo.RefreshToken(context.Background(), "refresh", "user")
+	require.ErrorIs(t, err, ErrAWSCognitoAuthenticationResultNotFound)
+	require.Equal(t, AWSCognitoToken{}, token)
+}
+
+// TestAWSCognitoRepository_LoginWithoutRefreshToken verifies that a result without a refresh token
+// yields an empty RefreshToken.
+func TestAWSCognitoRepository_LoginWithoutRefreshToken(t *testing.T) {
+	t.Parallel()
+
+	ctrl := gomock.NewController(t)
+	mockClient := mocks.NewMockAWSCognitoIdentityProviderClientInterface(ctrl)
+	repo := NewAWSCognitoRepositoryWithInterface(mockClient, "pool", "client", "client-secret")
+
+	mockClient.EXPECT().AdminInitiateAuth(gomock.Any(), gomock.Any()).
+		Return(&cognitoidentityprovider.AdminInitiateAuthOutput{
+			AuthenticationResult: &types.AuthenticationResultType{AccessToken: aws.String("access"), ExpiresIn: 60},
+		}, nil)
+
+	token, err := repo.Login(context.Background(), "user", "password")
+	require.NoError(t, err)
+	require.Equal(t, "access", token.AccessToken)
+	require.Empty(t, token.RefreshToken)
+}
