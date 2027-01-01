@@ -71,7 +71,7 @@ This repository provides common libraries and example applications for Go langua
 | pkg/service/          | Base service type                                                                                                                                      |
 | pkg/signal/           | OS signal handling                                                                                                                                     |
 | pkg/transport/        | HTTP transport that logs outgoing requests                                                                                                             |
-| pkg/utils/            | String, date, byte, DSN, transaction, AWS, and Slack helpers                                                                                           |
+| pkg/utils/            | String, CSV, date, byte, DSN, transaction, AWS, and Slack helpers                                                                                      |
 | scripts/              | Build, validation, deployment, and DB scripts                                                                                                          |
 | tools/                | Vendored mockery template for gomock                                                                                                                   |
 | go.mod                | Go module definition                                                                                                                                   |
@@ -262,12 +262,12 @@ This section describes how to use a devcontainer in Grok Build (formerly Cursor)
 
    It needs reachable MySQL, PostgreSQL, Redis, and S3-compatible servers, which the devcontainer does not start. Set these environment variables first; it exits if a required one is empty.
 
-   | Variable                                                                                    | Required |
-   | ------------------------------------------------------------------------------------------- | -------- |
-   | `MYSQL_DBNAME`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `MYSQL_SERVER`, `MYSQL_PORT`           | yes      |
-   | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DBNAME`  | yes      |
-   | `S3_REGION`, `S3_ID`, `S3_SECRET`, `REDIS_ADDR`                                             | yes      |
-   | `S3_ENDPOINT`, `S3_TOKEN`, `REDIS_Username`, `REDIS_Password`                               | no       |
+   | Variable                                                                                  | Required |
+   | ----------------------------------------------------------------------------------------- | -------- |
+   | `MYSQL_DBNAME`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `MYSQL_SERVER`, `MYSQL_PORT`          | yes      |
+   | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DBNAME` | yes      |
+   | `S3_REGION`, `S3_ID`, `S3_SECRET`, `REDIS_ADDR`                                           | yes      |
+   | `S3_ENDPOINT`, `S3_TOKEN`, `REDIS_Username`, `REDIS_Password`                             | no       |
 
    The `example/mysql`, `example/postgres`, and `example/s3` programs read the variables with the matching prefix.
 

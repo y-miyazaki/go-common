@@ -648,3 +648,24 @@ func TestDetectContentType_Errors(t *testing.T) {
 	_, err = detectContentType(failingReadSeeker{seekErr: errSeek})
 	require.ErrorIs(t, err, errSeek)
 }
+
+func TestAWSS3Repository_WithContext(t *testing.T) {
+	t.Parallel()
+
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	mockClient := mocks.NewMockAWSS3ClientInterface(gomock.NewController(t))
+	mockClient.EXPECT().ListBuckets(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, _ *s3.ListBucketsInput, _ ...func(*s3.Options)) (*s3.ListBucketsOutput, error) {
+			return &s3.ListBucketsOutput{}, ctx.Err()
+		}).Times(2)
+
+	repo := NewAWSS3RepositoryWithInterface(mockClient, nil, nil, nil)
+	_, err := repo.WithContext(canceled).ListBuckets()
+	require.ErrorIs(t, err, context.Canceled)
+
+	// The original repository keeps the default context.
+	_, err = repo.ListBuckets()
+	require.NoError(t, err)
+}

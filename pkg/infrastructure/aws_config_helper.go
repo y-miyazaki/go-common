@@ -62,17 +62,19 @@ func (s AWSService) String() string {
 // GetAWSConfigWithLogger returns AWS config with logger support using struct parameters
 func GetAWSConfigWithLogger(logger any, params *AWSConfigParams) (aws.Config, error) {
 	httpClient := createHTTPClientWithLogger(logger)
-	params.UseCredentials = true
+	p := *params // copy: do not change the caller's struct
+	p.UseCredentials = true
 	// nolint: wrapcheck
-	return createAWSConfig(params, httpClient)
+	return createAWSConfig(&p, httpClient)
 }
 
 // GetAWSConfigNoCredentialsWithLogger returns AWS config without explicit credentials using struct parameters
 func GetAWSConfigNoCredentialsWithLogger(logger any, params *AWSConfigParams) (aws.Config, error) {
 	httpClient := createHTTPClientWithLogger(logger)
-	params.UseCredentials = false
+	p := *params // copy: do not change the caller's struct
+	p.UseCredentials = false
 	// nolint: wrapcheck
-	return createAWSConfig(params, httpClient)
+	return createAWSConfig(&p, httpClient)
 }
 
 // GetAWSConfig returns AWS config with explicit credentials using simplified parameters
@@ -100,8 +102,6 @@ func GetAWSConfigNoCredentials(logger any, service AWSService, region, endpoint 
 
 // createHTTPClientWithLogger creates HTTP client with appropriate logger transport
 func createHTTPClientWithLogger(logger any) *http.Client {
-	httpTransport := &http.Transport{}
-
 	switch l := logger.(type) {
 	case *loggerPkg.Logger:
 		return &http.Client{
@@ -118,7 +118,7 @@ func createHTTPClientWithLogger(logger any) *http.Client {
 	default:
 		// Fallback to no logging if logger type is unknown
 		return &http.Client{
-			Transport: httpTransport,
+			Transport: http.DefaultTransport,
 		}
 	}
 }

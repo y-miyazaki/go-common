@@ -39,24 +39,21 @@ func NewAWSSESRepositoryWithInterface(c AWSSESClientInterface, configurationSetN
 	}
 }
 
-// SendBulkEmail sends bulk emails.
+// SendBulkEmail sends bulk emails without a template name.
+// SES needs a template: use SendBulkTemplateEmail to name one.
 // Note: One or more Destination objects. All of the recipients in a Destination receive the same version of the email.
 // You can specify up to 50 Destination objects within a Destinations array.
 func (r *AWSSESRepository) SendBulkEmail(ctx context.Context, from string, replyTo []string, defaultTemplateData string, bulkEmailEntries []types.BulkEmailEntry) (*sesv2.SendBulkEmailOutput, error) {
-	res, err := r.Client.SendBulkEmail(ctx, &sesv2.SendBulkEmailInput{
-		FromEmailAddress: aws.String(from),
-		ReplyToAddresses: replyTo,
-		DefaultContent: &types.BulkEmailContent{
-			Template: &types.Template{
-				TemplateData: aws.String(defaultTemplateData),
-			},
-		},
-		BulkEmailEntries: bulkEmailEntries,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("ses SendBulkEmail: %w", err)
-	}
-	return res, nil
+	return r.sendBulk(ctx, from, replyTo, &types.Template{TemplateData: aws.String(defaultTemplateData)}, bulkEmailEntries) //nolint:wrapcheck // already wrapped in this package
+}
+
+// SendBulkTemplateEmail sends bulk emails with the SES template named templateName.
+// The limits of SendBulkEmail apply.
+func (r *AWSSESRepository) SendBulkTemplateEmail(ctx context.Context, from string, replyTo []string, templateName, defaultTemplateData string, bulkEmailEntries []types.BulkEmailEntry) (*sesv2.SendBulkEmailOutput, error) {
+	return r.sendBulk(ctx, from, replyTo, &types.Template{ //nolint:wrapcheck // already wrapped in this package
+		TemplateName: aws.String(templateName),
+		TemplateData: aws.String(defaultTemplateData),
+	}, bulkEmailEntries)
 }
 
 // SendEmail sends email.
@@ -85,6 +82,21 @@ func (r *AWSSESRepository) SendTextEmail(ctx context.Context, from string, to, r
 	res, err := r.sendSimpleEmail(ctx, from, to, replyTo, subject, &types.Body{Text: utf8Content(content)})
 	if err != nil {
 		return nil, fmt.Errorf("ses SendTextEmail: %w", err)
+	}
+	return res, nil
+}
+
+// sendBulk sends bulk emails with the given default template.
+func (r *AWSSESRepository) sendBulk(ctx context.Context, from string, replyTo []string, template *types.Template, bulkEmailEntries []types.BulkEmailEntry) (*sesv2.SendBulkEmailOutput, error) {
+	res, err := r.Client.SendBulkEmail(ctx, &sesv2.SendBulkEmailInput{
+		ConfigurationSetName: r.configurationSetName,
+		FromEmailAddress:     aws.String(from),
+		ReplyToAddresses:     replyTo,
+		DefaultContent:       &types.BulkEmailContent{Template: template},
+		BulkEmailEntries:     bulkEmailEntries,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ses SendBulkEmail: %w", err)
 	}
 	return res, nil
 }

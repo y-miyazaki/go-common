@@ -511,3 +511,35 @@ func TestAWSCognitoRepository_AuthWithoutAccessToken(t *testing.T) {
 	_, err = repo.RefreshToken(context.Background(), "refresh", "user")
 	require.ErrorIs(t, err, ErrAWSCognitoAuthenticationResultNotFound)
 }
+
+func TestAWSCognitoRepository_ConfirmForgotPassword_SecretHash(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		clientSecret string
+		wantHash     bool
+	}{
+		{name: "client with a secret sends the hash", clientSecret: testUserPoolClientSecret, wantHash: true},
+		{name: "client without a secret sends no hash"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mockClient := mocks.NewMockAWSCognitoIdentityProviderClientInterface(gomock.NewController(t))
+			repo := NewAWSCognitoRepositoryWithInterface(mockClient, testUserPoolID, testUserPoolClientID, tt.clientSecret)
+			mockClient.EXPECT().ConfirmForgotPassword(gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, input *cognitoidentityprovider.ConfirmForgotPasswordInput, _ ...func(*cognitoidentityprovider.Options)) (*cognitoidentityprovider.ConfirmForgotPasswordOutput, error) {
+					if tt.wantHash {
+						require.Equal(t, repo.getSecretHash("test-user"), *input.SecretHash)
+					} else {
+						require.Nil(t, input.SecretHash)
+					}
+					return &cognitoidentityprovider.ConfirmForgotPasswordOutput{}, nil
+				})
+
+			require.NoError(t, repo.ConfirmForgotPassword(context.Background(), "test-user", "new-password", "123456"))
+		})
+	}
+}

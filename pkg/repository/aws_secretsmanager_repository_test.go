@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"testing"
 
@@ -59,7 +58,6 @@ func TestAWSSecretsManagerRepository_GetSecretString(t *testing.T) {
 			secretName: "test-secret-binary",
 			setupMock: func(m *mocks.MockAWSSecretsManagerClientInterface) {
 				secretValue := "binary-secret-value"
-				encodedSecret := base64.StdEncoding.EncodeToString([]byte(secretValue))
 				m.EXPECT().
 					GetSecretValue(gomock.Any(), gomock.AssignableToTypeOf(&secretsmanager.GetSecretValueInput{})).
 					DoAndReturn(func(_ context.Context, input *secretsmanager.GetSecretValueInput, _ ...func(*secretsmanager.Options)) (*secretsmanager.GetSecretValueOutput, error) {
@@ -69,7 +67,7 @@ func TestAWSSecretsManagerRepository_GetSecretString(t *testing.T) {
 						require.Equal(t, "AWSCURRENT", *input.VersionStage)
 						return &secretsmanager.GetSecretValueOutput{
 							SecretString: nil,
-							SecretBinary: []byte(encodedSecret),
+							SecretBinary: []byte(secretValue),
 						}, nil
 					})
 			},

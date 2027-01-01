@@ -326,6 +326,17 @@ func TestAWSCloudWatchLogsRepository_GetNextSequenceToken(t *testing.T) {
 			},
 			wantErrMsg: "log stream not found",
 		},
+		{
+			name: "only another stream with the same prefix",
+			setupMock: func(m *mocks.MockAWSCloudWatchLogsClientInterface) {
+				m.EXPECT().
+					DescribeLogStreams(gomock.Any(), gomock.Any()).
+					Return(&cloudwatchlogs.DescribeLogStreamsOutput{LogStreams: []types.LogStream{
+						{LogStreamName: aws.String(logStreamName + "-2"), UploadSequenceToken: aws.String("other")},
+					}}, nil)
+			},
+			wantErrMsg: "log stream not found",
+		},
 	}
 
 	for i := range tests {

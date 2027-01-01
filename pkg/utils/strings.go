@@ -4,10 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/rivo/uniseg"
-	"golang.org/x/exp/utf8string"
 )
 
 const maxByteMultiplier = 3
@@ -30,26 +31,37 @@ func CheckStringCount(str string, maxLen int) bool {
 	return len(str) <= maxLen*maxByteMultiplier
 }
 
-// SliceUTF8 gets the characters from the beginning to the specified position,
-// in UTF-8-based characters.
+// SliceUTF8 returns the first pos characters of str, counted like GetStringCount
+// (a character made of several code points, such as an emoji with a modifier, is never split).
 func SliceUTF8(str string, pos int) string {
-	s := utf8string.NewString(str)
-	length := GetStringCount(str)
-	if pos >= length {
-		return s.Slice(0, length)
+	rest := str
+	state := -1
+	for i := 0; i < pos && rest != ""; i++ {
+		_, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
 	}
-	return s.Slice(0, pos)
+	return str[:len(str)-len(rest)]
 }
 
-// SliceUTF8AddString gets the characters from the beginning to the specified position,
-// in UTF-8-based characters.
+// SliceUTF8AddString returns SliceUTF8(str, pos) and appends addString only when str was cut.
 func SliceUTF8AddString(str string, pos int, addString string) string {
-	s := utf8string.NewString(str)
-	length := GetStringCount(str)
-	if pos >= length {
-		return s.Slice(0, length)
+	head := SliceUTF8(str, pos)
+	if head == str {
+		return str
 	}
-	return s.Slice(0, pos) + addString
+	return head + addString
+}
+
+// SplitCommaList splits a comma-separated list, trims spaces, and drops empty and repeated elements.
+// It keeps the order and returns nil when no element remains.
+func SplitCommaList(s string) []string {
+	var out []string
+	for part := range strings.SplitSeq(s, ",") {
+		part = strings.TrimSpace(part)
+		if part != "" && !slices.Contains(out, part) {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // ConvertToString converts a basic type to a string type.

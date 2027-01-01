@@ -141,10 +141,14 @@ func (r *AWSCloudWatchLogsRepository) GetNextSequenceToken(ctx context.Context, 
 	if err != nil {
 		return nil, fmt.Errorf("cloudwatchlogs DescribeLogStreams: %w", err)
 	}
-	if len(streams.LogStreams) == 0 {
-		return nil, ErrLogStreamNotFound
+	// The request matches by prefix, so the result can hold other streams.
+	// Streams are sorted by name: an exact match is always on the first page.
+	for i := range streams.LogStreams {
+		if aws.ToString(streams.LogStreams[i].LogStreamName) == stream {
+			return streams.LogStreams[i].UploadSequenceToken, nil
+		}
 	}
-	return streams.LogStreams[0].UploadSequenceToken, nil
+	return nil, ErrLogStreamNotFound
 }
 
 // PutLogEvents uploads log events to the specified log stream.

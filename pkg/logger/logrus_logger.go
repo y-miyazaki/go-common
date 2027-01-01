@@ -177,10 +177,7 @@ func (l *Logger) WithContextValue(key string) *Logger {
 		return l
 	}
 
-	return &Logger{
-		Entry:  l.Entry.WithField(key, l.Entry.Context.Value(key)),
-		Config: l.Config,
-	}
+	return l.WithField(key, l.Entry.Context.Value(key))
 }
 
 // WithError calls WithError function of logger entry.
@@ -200,19 +197,9 @@ func (l *Logger) WithError(err error) *Logger {
 	}
 }
 
-// WithField attaches a field to the logger.
+// WithField attaches a field to the logger. Sensitive keys and values are redacted like WithFields.
 func (l *Logger) WithField(key string, value any) *Logger {
-	cfg := defaultConfig(l.Config)
-	if !cfg.AllowSensitive && isSensitiveKey(key) {
-		return &Logger{
-			Entry:  l.Entry.WithField(key, "[REDACTED]"),
-			Config: l.Config,
-		}
-	}
-	return &Logger{
-		Entry:  l.Entry.WithField(key, value),
-		Config: l.Config,
-	}
+	return l.WithFields(logrus.Fields{key: value})
 }
 
 // WithFields calls WithField function of logger entry.

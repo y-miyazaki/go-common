@@ -21,7 +21,7 @@ func TestGetMySQLDsn(t *testing.T) {
 		{
 			name:      "builds tcp dsn with query parameters",
 			username:  "test",
-			password:  "testpassword",
+			password:  "testpassword", // pragma: allowlist secret
 			server:    "localhost",
 			port:      "3306",
 			db:        "testdb",
@@ -58,12 +58,20 @@ func TestGetPostgresDsn(t *testing.T) {
 		{
 			name:      "builds keyword dsn with trailing parameters",
 			user:      "test",
-			password:  "testpassword",
+			password:  "testpassword", // pragma: allowlist secret
 			host:      "localhost",
 			port:      "5432",
 			dbname:    "testdb",
 			parameter: "a=1",
 			want:      "user=test password=testpassword host=localhost port=5432 dbname=testdb a=1",
+		},
+		{
+			name:     "quotes empty and special values",
+			user:     "test",
+			password: `a b'c\d`, // pragma: allowlist secret
+			port:     "5432",
+			dbname:   "testdb",
+			want:     `user=test password='a b\'c\\d' host='' port=5432 dbname=testdb `,
 		},
 	}
 

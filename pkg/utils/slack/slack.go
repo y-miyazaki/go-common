@@ -1,7 +1,10 @@
 // Package slack provides Slack integration utilities.
 package slack
 
-import "fmt"
+import (
+	"fmt"
+	"unicode/utf8"
+)
 
 // SlackMessageLimit sets slack message limit.
 const SlackMessageLimit int = 1800
@@ -28,10 +31,15 @@ func GetSlackAWSTitle(function, accountID, region, service, env string) string {
 	return title
 }
 
-// GetSlackLog return slack format log.
+// GetSlackLog returns log as a Slack code block cut to at most SlackMessageLimit bytes, never inside a character.
+// It does not escape log: use slackfmt.CodeBlock for text that does not come from your own code.
 func GetSlackLog(log string) string {
-	if len([]byte(log)) > SlackMessageLimit {
-		return "```" + log[:SlackMessageLimit] + "\n...(too long message)```"
+	if len(log) > SlackMessageLimit {
+		cut := SlackMessageLimit
+		for cut > 0 && !utf8.RuneStart(log[cut]) {
+			cut--
+		}
+		return "```" + log[:cut] + "\n...(too long message)```"
 	}
 	return "```" + log + "```"
 }

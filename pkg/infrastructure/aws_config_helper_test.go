@@ -202,3 +202,11 @@ func TestGetAWSConfigNoCredentials(t *testing.T) {
 	assert.NotEqual(t, aws.Config{}, cfg)
 	assert.Equal(t, "us-east-1", cfg.Region)
 }
+
+func TestGetAWSConfig_KeepsParams(t *testing.T) {
+	params := &AWSConfigParams{Region: "us-east-1", Key: "key", Secret: "secret"} // pragma: allowlist-secret
+
+	_, err := GetAWSConfigWithLogger(nil, params)
+	assert.NoError(t, err)
+	assert.False(t, params.UseCredentials)
+}

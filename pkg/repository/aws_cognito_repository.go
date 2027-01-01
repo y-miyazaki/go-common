@@ -111,12 +111,17 @@ func (r *AWSCognitoRepository) ChangePassword(ctx context.Context, authorization
 
 // ConfirmForgotPassword allows a user to enter a confirmation code to reset a forgotten password.
 func (r *AWSCognitoRepository) ConfirmForgotPassword(ctx context.Context, username, password, confirmationCode string) error {
-	_, err := r.Client.ConfirmForgotPassword(ctx, &cognitoidentityprovider.ConfirmForgotPasswordInput{
+	in := &cognitoidentityprovider.ConfirmForgotPasswordInput{
 		ClientId:         aws.String(r.userPoolClientID),
 		Username:         aws.String(username),
 		Password:         aws.String(password),
 		ConfirmationCode: aws.String(confirmationCode),
-	})
+	}
+	// Cognito requires the hash when the client has a secret and rejects it when the client has none.
+	if r.userPoolClientSecret != "" { // pragma: allowlist-secret
+		in.SecretHash = aws.String(r.getSecretHash(username))
+	}
+	_, err := r.Client.ConfirmForgotPassword(ctx, in)
 	if err != nil {
 		return fmt.Errorf("cognito ConfirmForgotPassword: %w", err)
 	}

@@ -26,9 +26,9 @@ func GinHTTPLogger(l *logger.Logger, traceIDHeader, clientIPHeader string,
 			"duration":  duration.String(),
 			"clientIP":  clientIP(c, clientIPHeader),
 			"method":    c.Request.Method,
-			"url":       c.Request.RequestURI,
+			"url":       logger.SanitizeURLString(c.Request.RequestURI),
 			"status":    c.Writer.Status(),
-			"referer":   c.Request.Referer(),
+			"referer":   logger.SanitizeURLString(c.Request.Referer()),
 			"userAgent": c.Request.UserAgent(),
 		}
 		if traceIDHeader != "" {
@@ -65,9 +65,9 @@ func GinHTTPZapLogger(
 			zap.String("duration", duration.String()),
 			zap.String("clientIP", clientIP(c, clientIPHeader)),
 			zap.String("method", c.Request.Method),
-			zap.String("url", c.Request.RequestURI),
+			zap.String("url", logger.SanitizeURLString(c.Request.RequestURI)),
 			zap.Int("status", c.Writer.Status()),
-			zap.String("referer", c.Request.Referer()),
+			zap.String("referer", logger.SanitizeURLString(c.Request.Referer())),
 			zap.String("userAgent", c.Request.UserAgent()),
 		)
 

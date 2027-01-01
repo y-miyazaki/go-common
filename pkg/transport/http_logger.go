@@ -90,7 +90,7 @@ func (t HTTPLogger) RoundTrip(req *http.Request) (*http.Response, error) {
 	timeAfter := time.Now()
 
 	log := t.logger.WithFields(logrus.Fields{
-		"url":           req.URL.String(),
+		"url":           logger.SanitizeURL(req.URL),
 		"method":        req.Method,
 		"protocol":      req.Proto,
 		"duration":      timeAfter.Sub(timeBefore).String(),
@@ -117,7 +117,7 @@ func (t HTTPZapLogger) RoundTrip(req *http.Request) (*http.Response, error) {
 	timeAfter := time.Now()
 
 	log := t.logger.With(
-		zap.String("url", req.URL.String()),
+		zap.String("url", logger.SanitizeURL(req.URL)),
 		zap.String("method", req.Method),
 		zap.String("protocol", req.Proto),
 		zap.String("duration", timeAfter.Sub(timeBefore).String()),
@@ -144,7 +144,7 @@ func (t HTTPSlogLogger) RoundTrip(req *http.Request) (*http.Response, error) {
 	timeAfter := time.Now()
 
 	logArgs := []any{
-		"url", req.URL.String(),
+		"url", logger.SanitizeURL(req.URL),
 		"method", req.Method,
 		"protocol", req.Proto,
 		"duration", timeAfter.Sub(timeBefore).String(),

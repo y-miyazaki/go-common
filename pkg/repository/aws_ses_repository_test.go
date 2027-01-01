@@ -292,6 +292,7 @@ func TestAWSSESRepository_SendBulkEmail(t *testing.T) {
 					SendBulkEmail(gomock.Any(), gomock.AssignableToTypeOf(&sesv2.SendBulkEmailInput{})).
 					DoAndReturn(func(_ context.Context, input *sesv2.SendBulkEmailInput, _ ...func(*sesv2.Options)) (*sesv2.SendBulkEmailOutput, error) {
 						require.Equal(t, from, *input.FromEmailAddress)
+						require.Equal(t, configurationSetName, *input.ConfigurationSetName)
 						require.Len(t, input.BulkEmailEntries, len(bulkEmailEntries))
 						require.Equal(t, defaultTemplateData, *input.DefaultContent.Template.TemplateData)
 						return expected, nil
@@ -441,4 +442,34 @@ func TestAWSSESRepository_SendTextEmail_EmptyRecipients(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, expectedOutput, got)
+}
+
+func TestAWSSESRepository_SendBulkTemplateEmail(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		wantErr error
+	}{
+		{name: "sends the template name"},
+		{name: "client error", wantErr: context.DeadlineExceeded},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mockClient := mocks.NewMockAWSSESClientInterface(gomock.NewController(t))
+			mockClient.EXPECT().SendBulkEmail(gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, input *sesv2.SendBulkEmailInput, _ ...func(*sesv2.Options)) (*sesv2.SendBulkEmailOutput, error) {
+					require.Equal(t, "welcome", *input.DefaultContent.Template.TemplateName)
+					require.Equal(t, "{}", *input.DefaultContent.Template.TemplateData)
+					require.Equal(t, "set", *input.ConfigurationSetName)
+					return &sesv2.SendBulkEmailOutput{}, tt.wantErr
+				})
+
+			repo := NewAWSSESRepositoryWithInterface(mockClient, aws.String("set"))
+			_, err := repo.SendBulkTemplateEmail(context.Background(), "from@example.com", nil, "welcome", "{}", nil)
+			require.ErrorIs(t, err, tt.wantErr)
+		})
+	}
 }

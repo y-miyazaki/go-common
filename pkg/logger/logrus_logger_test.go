@@ -184,3 +184,36 @@ func TestLogger_WithContextValue_NoContext(t *testing.T) {
 	result := log.WithContextValue("someKey")
 	assert.NotNil(t, result)
 }
+
+func TestLogger_WithField_Redacts(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		key   string
+		value string
+		cfg   *LoggerConfig
+		want  string
+	}{
+		{name: "plain value", key: "id", value: "42", want: "42"},
+		{name: "sensitive key", key: "password", value: "x", want: "[REDACTED]"},
+		{name: "sensitive value under a plain key", key: "header", value: "Bearer abc", want: "[REDACTED]"},
+		{name: "sensitive output allowed", key: "header", value: "Bearer abc", cfg: &LoggerConfig{AllowSensitive: true}, want: "Bearer abc"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := NewLogger(logrus.New(), tt.cfg).WithField(tt.key, tt.value)
+			assert.Equal(t, tt.want, got.Entry.Data[tt.key])
+		})
+	}
+}
+
+func TestLogger_WithContextValue_Redacts(t *testing.T) {
+	t.Parallel()
+
+	//nolint:revive,staticcheck // WithContextValue looks values up by string key
+	ctx := context.WithValue(context.Background(), "session_token", "abc")
+	got := NewLogger(logrus.New()).WithContext(ctx).WithContextValue("session_token")
+	assert.Equal(t, "[REDACTED]", got.Entry.Data["session_token"])
+}

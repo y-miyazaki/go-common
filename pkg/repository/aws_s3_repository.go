@@ -83,6 +83,7 @@ type AWSS3Repository struct {
 	downloader     AWSS3DownloaderClientInterface
 	presigned      AWSS3PresignClientInterface
 	transferClient AWSS3TransferClientInterface
+	ctx            context.Context //nolint:containedctx // set only by WithContext, like http.Request
 }
 
 // NewAWSS3Repository returns AWSS3Repository instance backed by AWS SDK v2 client.
@@ -138,7 +139,7 @@ func NewAWSS3RepositoryWithTransferClient(client AWSS3ClientInterface, uploader 
 // to create buckets. By creating the bucket, you become the bucket owner.
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_CreateBucket.html
 func (r *AWSS3Repository) CreateBucket(bucket string) (*s3.CreateBucketOutput, error) {
-	out, err := r.Client.CreateBucket(context.TODO(), &s3.CreateBucketInput{
+	out, err := r.Client.CreateBucket(r.context(), &s3.CreateBucketInput{
 		Bucket: aws.String(bucket),
 	})
 	if err != nil {
@@ -151,7 +152,7 @@ func (r *AWSS3Repository) CreateBucket(bucket string) (*s3.CreateBucketOutput, e
 // must be deleted before the bucket itself can be deleted.
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteBucket.html
 func (r *AWSS3Repository) DeleteBucket(bucket string) (*s3.DeleteBucketOutput, error) {
-	out, err := r.Client.DeleteBucket(context.TODO(), &s3.DeleteBucketInput{
+	out, err := r.Client.DeleteBucket(r.context(), &s3.DeleteBucketInput{
 		Bucket: aws.String(bucket),
 	})
 	if err != nil {
@@ -165,7 +166,7 @@ func (r *AWSS3Repository) DeleteBucket(bucket string) (*s3.DeleteBucketOutput, e
 // any objects but will still respond that the command was successful.
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_DeleteObject.html
 func (r *AWSS3Repository) DeleteObject(bucket, key string) (*s3.DeleteObjectOutput, error) {
-	out, err := r.Client.DeleteObject(context.TODO(), &s3.DeleteObjectInput{
+	out, err := r.Client.DeleteObject(r.context(), &s3.DeleteObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(r.normalizePath(key)),
 	})
@@ -184,7 +185,7 @@ func (r *AWSS3Repository) DeleteObjects(bucket string, keys []string) (*s3.Delet
 	for _, key := range keys {
 		objectIDs = append(objectIDs, types.ObjectIdentifier{Key: aws.String(r.normalizePath(key))})
 	}
-	out, err := r.Client.DeleteObjects(context.TODO(), &s3.DeleteObjectsInput{
+	out, err := r.Client.DeleteObjects(r.context(), &s3.DeleteObjectsInput{
 		Bucket: aws.String(bucket),
 		Delete: &types.Delete{
 			Objects: objectIDs,
@@ -203,18 +204,17 @@ func (r *AWSS3Repository) Download(bucket, key, filePath string) error {
 	if err != nil {
 		return fmt.Errorf("create file: %w", err)
 	}
-	defer func() {
-		if cErr := file.Close(); cErr != nil {
-			log.Printf(logCloseFileFailed, cErr)
-		}
-	}()
-
-	_, err = r.downloader.Download(context.Background(), file, &s3.GetObjectInput{
+	_, err = r.downloader.Download(r.context(), file, &s3.GetObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(r.normalizePath(key)),
 	})
+	// A close error means the file may be incomplete, so it is returned.
+	closeErr := file.Close()
 	if err != nil {
 		return fmt.Errorf("s3 downloader Download: %w", err)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close file: %w", closeErr)
 	}
 	return nil
 }
@@ -228,7 +228,7 @@ func (r *AWSS3Repository) DownloadObject(bucket, key, filePath string) (*transfe
 	}
 	tmpPath := tmpFile.Name()
 
-	out, err := r.transferClient.DownloadObject(context.Background(), &transfermanager.DownloadObjectInput{
+	out, err := r.transferClient.DownloadObject(r.context(), &transfermanager.DownloadObjectInput{
 		Bucket:   aws.String(bucket),
 		Key:      aws.String(r.normalizePath(key)),
 		WriterAt: tmpFile,
@@ -263,7 +263,7 @@ func (r *AWSS3Repository) DownloadObject(bucket, key, filePath string) (*transfe
 // GetObject retrieves objects from Amazon S3.
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html
 func (r *AWSS3Repository) GetObject(bucket, key string) (*s3.GetObjectOutput, error) {
-	out, err := r.Client.GetObject(context.TODO(), &s3.GetObjectInput{
+	out, err := r.Client.GetObject(r.context(), &s3.GetObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(r.normalizePath(key)),
 	})
@@ -284,7 +284,7 @@ func (r *AWSS3Repository) GetPresignedURL(bucket, key string, expire time.Durati
 	presignDuration := func(options *s3.PresignOptions) {
 		options.Expires = exp
 	}
-	out, err := r.presigned.PresignGetObject(context.TODO(), &s3.GetObjectInput{
+	out, err := r.presigned.PresignGetObject(r.context(), &s3.GetObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(r.normalizePath(key)),
 	}, presignDuration)
@@ -298,7 +298,7 @@ func (r *AWSS3Repository) GetPresignedURL(bucket, key string, expire time.Durati
 // To use this operation, you must have the s3:ListAllMyBuckets permission.
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListBuckets.html
 func (r *AWSS3Repository) ListBuckets() (*s3.ListBucketsOutput, error) {
-	out, err := r.Client.ListBuckets(context.TODO(), &s3.ListBucketsInput{})
+	out, err := r.Client.ListBuckets(r.context(), &s3.ListBucketsInput{})
 	if err != nil {
 		return nil, fmt.Errorf("s3 ListBuckets: %w", err)
 	}
@@ -312,7 +312,7 @@ func (r *AWSS3Repository) ListBuckets() (*s3.ListBucketsOutput, error) {
 // key names in the list. For more information about listing objects, see Listing object keys programmatically
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_ListObjectsV2.html
 func (r *AWSS3Repository) ListObjectsV2(bucket, prefix string) (*s3.ListObjectsV2Output, error) {
-	out, err := r.Client.ListObjectsV2(context.TODO(), &s3.ListObjectsV2Input{
+	out, err := r.Client.ListObjectsV2(r.context(), &s3.ListObjectsV2Input{
 		Bucket: aws.String(bucket),
 		Prefix: aws.String(prefix),
 	})
@@ -340,7 +340,7 @@ func (r *AWSS3Repository) PutObjectFile(bucket, key, filePath string) (*s3.PutOb
 		return nil, err //nolint:wrapcheck // already wrapped in this package
 	}
 
-	out, err := r.Client.PutObject(context.TODO(), &s3.PutObjectInput{
+	out, err := r.Client.PutObject(r.context(), &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(r.normalizePath(key)),
 		Body:        file,
@@ -356,7 +356,7 @@ func (r *AWSS3Repository) PutObjectFile(bucket, key, filePath string) (*s3.PutOb
 // https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html
 func (r *AWSS3Repository) PutObjectText(bucket, key string, text *string) (*s3.PutObjectOutput, error) {
 	contentType := http.DetectContentType([]byte(*text))
-	out, err := r.Client.PutObject(context.TODO(), &s3.PutObjectInput{
+	out, err := r.Client.PutObject(r.context(), &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(r.normalizePath(key)),
 		Body:        bytes.NewReader([]byte(*text)),
@@ -386,7 +386,7 @@ func (r *AWSS3Repository) Upload(bucket, key, filePath string) (*manager.UploadO
 		return nil, err //nolint:wrapcheck // already wrapped in this package
 	}
 
-	out, err := r.uploader.Upload(context.Background(), &s3.PutObjectInput{
+	out, err := r.uploader.Upload(r.context(), &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(r.normalizePath(key)),
 		Body:        file,
@@ -416,7 +416,7 @@ func (r *AWSS3Repository) UploadObject(bucket, key, filePath string) (*transferm
 		return nil, err //nolint:wrapcheck // already wrapped in this package
 	}
 
-	out, err := r.transferClient.UploadObject(context.Background(), &transfermanager.UploadObjectInput{
+	out, err := r.transferClient.UploadObject(r.context(), &transfermanager.UploadObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(r.normalizePath(key)),
 		Body:        file,
@@ -426,6 +426,22 @@ func (r *AWSS3Repository) UploadObject(bucket, key, filePath string) (*transferm
 		return nil, fmt.Errorf("s3 transfermanager UploadObject: %w", err)
 	}
 	return out, nil
+}
+
+// WithContext returns a copy of r whose calls use ctx for cancellation and deadlines.
+// Without it, calls use context.Background. Call it per request and do not keep the copy.
+func (r *AWSS3Repository) WithContext(ctx context.Context) *AWSS3Repository {
+	out := *r
+	out.ctx = ctx
+	return &out
+}
+
+// context returns the context set by WithContext, or context.Background.
+func (r *AWSS3Repository) context() context.Context {
+	if r.ctx == nil {
+		return context.Background()
+	}
+	return r.ctx
 }
 
 // detectContentType detects the content type from the head of file

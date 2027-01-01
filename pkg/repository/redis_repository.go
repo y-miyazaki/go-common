@@ -264,12 +264,21 @@ func (r *RedisRepository) SetEX(c context.Context, key string, value any, expira
 	return nil
 }
 
-// SetNX Redis `SETNX key value [expiration]` command.
-func (r *RedisRepository) SetNX(c context.Context, key string, value any, expiration time.Duration) error {
-	if err := r.Client.SetNX(c, key, value, expiration).Err(); err != nil {
-		return fmt.Errorf("redis SetNX: %w", err)
+// SetIfNotExists runs the Redis `SETNX key value [expiration]` command and reports whether the key was set.
+// Use it instead of SetNX when the caller must know the result, for example to take a lock.
+func (r *RedisRepository) SetIfNotExists(c context.Context, key string, value any, expiration time.Duration) (bool, error) {
+	res, err := r.Client.SetNX(c, key, value, expiration).Result()
+	if err != nil {
+		return false, fmt.Errorf("redis SetNX: %w", err)
 	}
-	return nil
+	return res, nil
+}
+
+// SetNX Redis `SETNX key value [expiration]` command.
+// It does not report whether the key was set; see SetIfNotExists.
+func (r *RedisRepository) SetNX(c context.Context, key string, value any, expiration time.Duration) error {
+	_, err := r.SetIfNotExists(c, key, value, expiration)
+	return err //nolint:wrapcheck // already wrapped in this package
 }
 
 // SetRange Redis `SETRANGE key offset value` command.

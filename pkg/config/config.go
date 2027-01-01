@@ -100,7 +100,7 @@ func buildConfig(loggerFormatter, loggerOut, loggerLevel, slackOauthAccessToken 
 	// level
 	level, err := logrus.ParseLevel(loggerLevel)
 	if err != nil {
-		panic(fmt.Sprintf("level can't set %v", level))
+		panic(fmt.Sprintf("level can't set %q: %v", loggerLevel, err))
 	}
 	l.Level = level
 	config.Logger = logger.NewLogger(l)

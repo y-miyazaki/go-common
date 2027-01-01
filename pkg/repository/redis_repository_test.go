@@ -587,3 +587,32 @@ func TestRedisRepositoryReal_MSet(t *testing.T) {
 
 	t.Skip("Skipping Redis integration test - requires real Redis server")
 }
+
+func TestRedisRepository_SetIfNotExists(t *testing.T) {
+	t.Parallel()
+
+	errCmd := redis.NewBoolCmd(context.Background())
+	errCmd.SetErr(redis.ErrClosed)
+	tests := []struct {
+		name    string
+		cmd     *redis.BoolCmd
+		want    bool
+		wantErr error
+	}{
+		{name: "key was set", cmd: redisBoolResult(true), want: true},
+		{name: "key already exists", cmd: redisBoolResult(false)},
+		{name: "client error", cmd: errCmd, wantErr: redis.ErrClosed},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mockClient := mocks.NewMockRedisClientInterface(gomock.NewController(t))
+			mockClient.EXPECT().SetNX(gomock.Any(), "lock", "v", time.Minute).Return(tt.cmd)
+
+			got, err := NewRedisRepositoryWithInterface(mockClient).SetIfNotExists(context.Background(), "lock", "v", time.Minute)
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}

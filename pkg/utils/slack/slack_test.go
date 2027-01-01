@@ -2,6 +2,7 @@ package slack
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -45,5 +46,14 @@ func TestGetSlackLog(t *testing.T) {
 		if got != c.want {
 			t.Errorf("GetSlackLog(%q) == %q, want %q", c.log, got, c.want)
 		}
+	}
+}
+
+func TestGetSlackLog_MultiByte(t *testing.T) {
+	// "a" shifts the 3-byte characters so that the byte limit falls inside one.
+	got := GetSlackLog("a" + strings.Repeat("あ", SlackMessageLimit))
+	want := "```a" + strings.Repeat("あ", (SlackMessageLimit-1)/3) + "\n...(too long message)```"
+	if got != want {
+		t.Errorf("GetSlackLog() length = %d, want %d", len(got), len(want))
 	}
 }

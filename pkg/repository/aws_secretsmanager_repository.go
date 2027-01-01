@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -32,7 +31,7 @@ func NewAWSSecretsManagerRepositoryWithInterface(c AWSSecretsManagerClientInterf
 	return &AWSSecretsManagerRepository{Client: c}
 }
 
-// GetSecretString gets a secret string from secretsmanager.
+// GetSecretString gets a secret from secretsmanager. A binary secret is returned as its raw bytes.
 func (r *AWSSecretsManagerRepository) GetSecretString(ctx context.Context, secretName string) (string, error) {
 	result, err := r.Client.GetSecretValue(ctx, &secretsmanager.GetSecretValueInput{
 		SecretId: aws.String(secretName),
@@ -45,10 +44,6 @@ func (r *AWSSecretsManagerRepository) GetSecretString(ctx context.Context, secre
 	if result.SecretString != nil { // pragma: allowlist-secret
 		return *result.SecretString, nil
 	}
-	decodedBinarySecretBytes := make([]byte, base64.StdEncoding.DecodedLen(len(result.SecretBinary)))
-	length, err := base64.StdEncoding.Decode(decodedBinarySecretBytes, result.SecretBinary)
-	if err != nil {
-		return "", fmt.Errorf("secretsmanager decode secret binary: %w", err)
-	}
-	return string(decodedBinarySecretBytes[:length]), nil
+	// The SDK has already base64-decoded SecretBinary.
+	return string(result.SecretBinary), nil
 }
