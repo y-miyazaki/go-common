@@ -31,7 +31,7 @@ func GetSlackAWSTitle(function, accountID, region, service, env string) string {
 // GetSlackLog return slack format log.
 func GetSlackLog(log string) string {
 	if len([]byte(log)) > SlackMessageLimit {
-		return fmt.Sprintf("```%s\n...(too long message)```", log[:SlackMessageLimit])
+		return "```" + log[:SlackMessageLimit] + "\n...(too long message)```"
 	}
-	return fmt.Sprintf("```%s```", log)
+	return "```" + log + "```"
 }

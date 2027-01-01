@@ -59,6 +59,45 @@ func (s AWSService) String() string {
 	}
 }
 
+// GetAWSConfigWithLogger returns AWS config with logger support using struct parameters
+func GetAWSConfigWithLogger(logger any, params *AWSConfigParams) (aws.Config, error) {
+	httpClient := createHTTPClientWithLogger(logger)
+	params.UseCredentials = true
+	// nolint: wrapcheck
+	return createAWSConfig(params, httpClient)
+}
+
+// GetAWSConfigNoCredentialsWithLogger returns AWS config without explicit credentials using struct parameters
+func GetAWSConfigNoCredentialsWithLogger(logger any, params *AWSConfigParams) (aws.Config, error) {
+	httpClient := createHTTPClientWithLogger(logger)
+	params.UseCredentials = false
+	// nolint: wrapcheck
+	return createAWSConfig(params, httpClient)
+}
+
+// GetAWSConfig returns AWS config with explicit credentials using simplified parameters
+func GetAWSConfig(logger any, service AWSService, key, secret, sessionToken, region, endpoint string) (aws.Config, error) {
+	// nolint: wrapcheck
+	return GetAWSConfigWithLogger(logger, &AWSConfigParams{
+		Key:          key,
+		Secret:       secret, // pragma: allowlist-secret
+		SessionToken: sessionToken,
+		Region:       region,
+		Endpoint:     endpoint,
+		Service:      service,
+	})
+}
+
+// GetAWSConfigNoCredentials returns AWS config without explicit credentials using simplified parameters
+func GetAWSConfigNoCredentials(logger any, service AWSService, region, endpoint string) (aws.Config, error) {
+	// nolint: wrapcheck
+	return GetAWSConfigNoCredentialsWithLogger(logger, &AWSConfigParams{
+		Region:   region,
+		Endpoint: endpoint,
+		Service:  service,
+	})
+}
+
 // createHTTPClientWithLogger creates HTTP client with appropriate logger transport
 func createHTTPClientWithLogger(logger any) *http.Client {
 	httpTransport := &http.Transport{}
@@ -118,43 +157,4 @@ func createAWSConfig(params *AWSConfigParams, httpClient *http.Client) (aws.Conf
 	}
 
 	return cfg, nil
-}
-
-// GetAWSConfigWithLogger returns AWS config with logger support using struct parameters
-func GetAWSConfigWithLogger(logger any, params *AWSConfigParams) (aws.Config, error) {
-	httpClient := createHTTPClientWithLogger(logger)
-	params.UseCredentials = true
-	// nolint: wrapcheck
-	return createAWSConfig(params, httpClient)
-}
-
-// GetAWSConfigNoCredentialsWithLogger returns AWS config without explicit credentials using struct parameters
-func GetAWSConfigNoCredentialsWithLogger(logger any, params *AWSConfigParams) (aws.Config, error) {
-	httpClient := createHTTPClientWithLogger(logger)
-	params.UseCredentials = false
-	// nolint: wrapcheck
-	return createAWSConfig(params, httpClient)
-}
-
-// GetAWSConfig returns AWS config with explicit credentials using simplified parameters
-func GetAWSConfig(logger any, service AWSService, key, secret, sessionToken, region, endpoint string) (aws.Config, error) {
-	// nolint: wrapcheck
-	return GetAWSConfigWithLogger(logger, &AWSConfigParams{
-		Key:          key,
-		Secret:       secret, // pragma: allowlist-secret
-		SessionToken: sessionToken,
-		Region:       region,
-		Endpoint:     endpoint,
-		Service:      service,
-	})
-}
-
-// GetAWSConfigNoCredentials returns AWS config without explicit credentials using simplified parameters
-func GetAWSConfigNoCredentials(logger any, service AWSService, region, endpoint string) (aws.Config, error) {
-	// nolint: wrapcheck
-	return GetAWSConfigNoCredentialsWithLogger(logger, &AWSConfigParams{
-		Region:   region,
-		Endpoint: endpoint,
-		Service:  service,
-	})
 }
