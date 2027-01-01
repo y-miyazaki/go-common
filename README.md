@@ -53,6 +53,7 @@ This repository provides common libraries and example applications for Go langua
 | env/                  | Environment related files                                                                                                                              |
 | env/common/           | Common environment settings                                                                                                                            |
 | env/common/scripts/   | Devcontainer setup scripts                                                                                                                             |
+| env/example/          | Devcontainer configuration examples                                                                                                                    |
 | example/              | Example applications                                                                                                                                   |
 | example/gin1/         | Sample using Gin                                                                                                                                       |
 | example/...           | Other examples                                                                                                                                         |
@@ -151,6 +152,8 @@ logger:
 Both functions panic on an unsupported value, and `NewConfigFile` also panics when the file cannot be read. A Slack client is created only when `SlackOauthAccessToken` (a field of either struct, not a YAML key) is not empty. A later change to the file is only logged; the logger is not reconfigured.
 
 The logrus logger redacts values of sensitive keys (such as `password`, `token`, or `clientIP`) passed to `WithField` and `WithFields`. Set `AllowSensitive` in `logger.LoggerConfig` to output them as is.
+
+`middleware.GinCors` takes a `middleware.GinCorsConfig`. It responds with 403 to a request whose `Origin` header is not in `AllowOrigins`, unless `AllowAllOrigins` is set. It answers a preflight request with 204 only when `AllowMethods` includes `OPTIONS`; otherwise the request goes on to the next handler. `middleware.DefaultConfig()` sets no origins, so set `AllowOrigins` before you use it.
 
 ## Development
 
@@ -334,7 +337,7 @@ mockery
 - **Git push returns 403 error**  
   Check if GitHub CLI authentication is set correctly. Use `gh auth status` to verify status, and re-run `gh auth login` if necessary.
 - **devcontainer startup failure**  
-  Check execution permissions of the `env/common/scripts/*.sh` scripts that `devcontainer.json` runs and verify `/bin/sh` compatibility issues. Run with `bash` if needed.
+  `devcontainer.json` runs the lifecycle scripts in `env/common/scripts/` with `/bin/bash`. Check the container creation log for errors and `[warn]` lines, which mark failed optional steps.
 - **Dependency errors**  
   Run `go mod tidy` and ensure Go version is 1.27.4 or higher.
 - **Lint errors**  
