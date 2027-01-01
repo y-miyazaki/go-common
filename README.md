@@ -44,37 +44,38 @@ This repository provides common libraries and example applications for Go langua
 
 ### Directory Structure
 
-| Directory/File        | Description                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------ |
-| .github/              | GitHub related files                                                                             |
-| .github/instructions/ | Copilot instruction files                                                                        |
-| .github/workflows/    | GitHub Actions CI/CD                                                                             |
-| .vscode/              | VS Code settings                                                                                 |
-| env/                  | Environment related files                                                                        |
-| env/common/           | Common environment settings                                                                      |
-| env/common/scripts/   | Devcontainer setup scripts                                                                       |
-| example/              | Example applications                                                                             |
-| example/gin1/         | Sample using Gin                                                                                 |
-| example/...           | Other examples                                                                                   |
-| pkg/                  | Common libraries                                                                                 |
-| pkg/command/          | Run external commands (`output=true` logs the command and its output as is: do not pass secrets) |
-| pkg/config/           | Build the logrus logger and Slack client from settings or a YAML file                            |
-| pkg/dto/              | HTTP error response types                                                                        |
-| pkg/gincontext/       | Pass errors and messages through the Gin context                                                 |
-| pkg/handler/          | Base HTTP handler (error, CSV, and ZIP responses)                                                |
-| pkg/infrastructure/   | AWS, DB, Redis, and Slack clients                                                                |
-| pkg/logger/           | Logrus, Zap, and slog loggers, with GORM adapters                                                |
-| pkg/middleware/       | Gin middleware for CORS and request logging                                                      |
-| pkg/model/gorm/       | GORM base models                                                                                 |
-| pkg/repository/       | Repository layer                                                                                 |
-| pkg/service/          | Base service type                                                                                |
-| pkg/signal/           | OS signal handling                                                                               |
-| pkg/transport/        | HTTP transport that logs outgoing requests                                                       |
-| pkg/utils/            | String, date, byte, DSN, transaction, AWS, and Slack helpers                                     |
-| scripts/              | Build, validation, deployment, and DB scripts                                                    |
-| go.mod                | Go module definition                                                                             |
-| go.sum                | Go dependencies                                                                                  |
-| LICENSE               | License file                                                                                     |
+| Directory/File        | Description                                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| .github/              | GitHub related files                                                                                                                                   |
+| .github/instructions/ | Copilot instruction files                                                                                                                              |
+| .github/workflows/    | GitHub Actions CI/CD                                                                                                                                   |
+| .vscode/              | VS Code settings                                                                                                                                       |
+| env/                  | Environment related files                                                                                                                              |
+| env/common/           | Common environment settings                                                                                                                            |
+| env/common/scripts/   | Devcontainer setup scripts                                                                                                                             |
+| example/              | Example applications                                                                                                                                   |
+| example/gin1/         | Sample using Gin                                                                                                                                       |
+| example/...           | Other examples                                                                                                                                         |
+| pkg/                  | Common libraries                                                                                                                                       |
+| pkg/command/          | Run external commands (`CombinedOutputStr` uses `sh -c`: no untrusted input; `output=true` logs the command and its output as is: do not pass secrets) |
+| pkg/config/           | Build the logrus logger and Slack client from settings or a YAML file                                                                                  |
+| pkg/dto/              | HTTP error response types                                                                                                                              |
+| pkg/gincontext/       | Pass errors and messages through the Gin context                                                                                                       |
+| pkg/handler/          | Base HTTP handler (error, CSV, and ZIP responses)                                                                                                      |
+| pkg/infrastructure/   | AWS, DB, Redis, and Slack clients                                                                                                                      |
+| pkg/logger/           | Logrus, Zap, and slog loggers, with GORM adapters                                                                                                      |
+| pkg/middleware/       | Gin middleware for CORS and request logging                                                                                                            |
+| pkg/model/gorm/       | GORM base models                                                                                                                                       |
+| pkg/repository/       | Repositories for AWS services, Redis, and Slack; gomock mocks in `mocks/`                                                                              |
+| pkg/service/          | Base service type                                                                                                                                      |
+| pkg/signal/           | OS signal handling                                                                                                                                     |
+| pkg/transport/        | HTTP transport that logs outgoing requests                                                                                                             |
+| pkg/utils/            | String, date, byte, DSN, transaction, AWS, and Slack helpers                                                                                           |
+| scripts/              | Build, validation, deployment, and DB scripts                                                                                                          |
+| tools/                | Vendored mockery template for gomock                                                                                                                   |
+| go.mod                | Go module definition                                                                                                                                   |
+| go.sum                | Go dependencies                                                                                                                                        |
+| LICENSE               | License file                                                                                                                                           |
 
 ## Installation
 
@@ -164,6 +165,7 @@ This section explains how to set up a local, non-containerized development works
 - go 1.27.4 or higher
 - Git
 - GitHub CLI (gh)
+- golangci-lint (required by `scripts/go/validate.sh`) and govulncheck (the script skips the vulnerability check without it); `mise.toml` pins their versions
 
 #### Setup
 
@@ -320,6 +322,9 @@ go get -u ./...
 
 # Debug execution (Delve)
 dlv debug ./example/gin1
+
+# Regenerate pkg/repository/mocks (settings: .mockery.yaml)
+mockery
 ```
 
 ## Troubleshooting
