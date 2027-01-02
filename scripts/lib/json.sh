@@ -58,6 +58,8 @@ function json_append_encoded_value {
     local -n _jq_cmd="$3"
     local -n _jq_ref="$4"
     local file
+    # ${#value} must count bytes (the kernel limit), not characters
+    local LC_ALL=C
 
     _jq_ref="\$${arg}"
 

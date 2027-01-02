@@ -395,7 +395,7 @@ function remove_binary_files {
                 log "INFO" "Skipped (not binary executable): ${filepath}"
             fi
         fi
-    done < <(find "$ROOT_DIR" -type f ! -path '*/.git/*' ! -path '*/node_modules/*' ! -path '*/.venv/*' -print0)
+    done < <(find "$ROOT_DIR" -type f ! -path '*/.git/*' ! -path '*/node_modules/*' ! -path '*/.venv/*' ! -path '*/.terraform/*' -print0)
 }
 
 #######################################

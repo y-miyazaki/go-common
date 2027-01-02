@@ -12,7 +12,7 @@ ARG USER=vscode
 ARG WORKDIR=/workspace
 
 # version(base): https://github.com/jdx/mise/releases
-ARG MISE_VERSION=v2026.12.17
+ARG MISE_VERSION=v2026.12.18
 
 #--------------------------------------------------------------
 # ENV
@@ -22,6 +22,14 @@ ENV CGO_ENABLED=0
 ENV GOOS=linux
 ENV GOPATH=/go
 ENV GOARCH=${TARGETARCH}
+# Playwright MCP server (html package); Chromium is installed below
+ENV PLAYWRIGHT_MCP_EXECUTABLE_PATH=/usr/bin/chromium
+# Keep page snapshots and unnamed screenshots out of the repository
+ENV PLAYWRIGHT_MCP_OUTPUT_DIR=/tmp/playwright-mcp
+# NOTE: accepted: Chromium runs without its sandbox, so a malicious page that exploits the browser gets the vscode user's access.
+#   Why: Docker's default seccomp profile blocks the sandbox (Chromium fails to start), and the browser is for HTML generated here, not untrusted sites.
+#   Revisit: when the container allows unprivileged user namespaces.
+ENV PLAYWRIGHT_MCP_SANDBOX=false
 
 #--------------------------------------------------------------
 # workdir
@@ -52,6 +60,14 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list && \
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     make openssl git tar curl zip jq groff gcc bison python3 python3-dev python3-pip fish
+
+#--------------------------------------------------------------
+# Browser for the Playwright MCP server (html package)
+#--------------------------------------------------------------
+# fonts-noto-cjk: without it, Japanese text renders as empty boxes
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    chromium fonts-noto-cjk
 
 # Install mise to a system-wide path so remoteUser=vscode can always resolve it
 # The binary comes from the pinned release and is checked against that release's SHASUMS256.txt (no remote install script is run)

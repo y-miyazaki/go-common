@@ -340,14 +340,13 @@ function find_nodejs_projects {
 
     # Find package.json files, exclude node_modules and other dependency directories
     # Use -maxdepth to limit search depth for top-level projects only
-    find "$base_dir" -maxdepth 2 -name "package.json" -type f \
-        ! -path "*/node_modules/*" \
-        ! -path "*/node_modules.bak/*" \
-        ! -path "*/.git/*" \
-        ! -path "*/dist/*" \
-        ! -path "*/build/*" -print0 | while IFS= read -r -d '' pkg_json; do
-            dirname "$pkg_json"
-        done
+    find "$base_dir" -maxdepth 2 -name "package.json" -type f -print0 | while IFS= read -r -d '' pkg_json; do
+        # Match only below base_dir: a parent directory named build or dist must not hide every project
+        case "/${pkg_json#"$base_dir"}" in
+            */node_modules/* | */node_modules.bak/* | */.git/* | */dist/* | */build/*) continue ;;
+        esac
+        dirname "$pkg_json"
+    done
 }
 
 #######################################

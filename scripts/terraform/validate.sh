@@ -53,6 +53,9 @@ ORDER_ALPHABETICAL="false"
 ORDER_META_KEYS="false"
 # true when --changed-only limits TARGET_DIRS to directories with uncommitted git changes
 CHANGED_ONLY="false"
+# There is no dry-run option: an inherited DRY_RUN must not turn the checks into no-ops
+# shellcheck disable=SC2034
+DRY_RUN="false"
 # shellcheck disable=SC2034
 VERBOSE="false"
 # true with -q/--quiet: stdout is discarded; errors and the VALIDATION_RESULT block stay on stderr

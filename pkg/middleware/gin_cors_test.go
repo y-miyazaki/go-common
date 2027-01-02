@@ -131,3 +131,21 @@ func TestGinCors_OptionsRequest_NoOptionsMethod(t *testing.T) {
 	// Without OPTIONS in AllowMethods, the response should not be 204
 	assert.NotEqual(t, http.StatusNoContent, w.Code)
 }
+
+func TestGinCors_OptionsRequest_LowercaseOptionsMethod(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	middleware := GinCors(&GinCorsConfig{
+		AllowAllOrigins: true,
+		AllowMethods:    []string{"get", " options "},
+	})
+
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request, _ = http.NewRequest(http.MethodOptions, "/test", nil)
+	c.Request.Header.Set("Origin", "http://example.com")
+
+	middleware(c)
+
+	assert.True(t, c.IsAborted())
+	assert.Equal(t, http.StatusNoContent, c.Writer.Status())
+}

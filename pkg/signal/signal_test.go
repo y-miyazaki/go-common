@@ -2,7 +2,10 @@ package signal
 
 import (
 	"os"
+	ossignal "os/signal"
+	"runtime"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -31,4 +34,17 @@ func TestDetectSignal(t *testing.T) {
 
 	wg.Wait()
 	assert.Equal(t, os.Interrupt, receivedSig)
+}
+
+// A signal sent right after DetectSignal returns must reach the handler, not the default action.
+// Not parallel: it changes GOMAXPROCS and the process signal disposition.
+func TestDetectSignal_RegisteredOnReturn(t *testing.T) {
+	// With one P the goroutine started by DetectSignal cannot run before the check below.
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
+	ossignal.Ignore(syscall.SIGUSR1)
+	defer ossignal.Reset(syscall.SIGUSR1)
+
+	DetectSignal(func(os.Signal) {}, syscall.SIGUSR1)
+
+	assert.False(t, ossignal.Ignored(syscall.SIGUSR1))
 }

@@ -543,3 +543,29 @@ func TestAWSCognitoRepository_ConfirmForgotPassword_SecretHash(t *testing.T) {
 		})
 	}
 }
+
+func TestAWSCognitoRepository_ClientWithoutSecret(t *testing.T) {
+	t.Parallel()
+
+	mockClient := mocks.NewMockAWSCognitoIdentityProviderClientInterface(gomock.NewController(t))
+	repo := NewAWSCognitoRepositoryWithInterface(mockClient, testUserPoolID, testUserPoolClientID, "")
+
+	mockClient.EXPECT().AdminInitiateAuth(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, input *cognitoidentityprovider.AdminInitiateAuthInput, _ ...func(*cognitoidentityprovider.Options)) (*cognitoidentityprovider.AdminInitiateAuthOutput, error) {
+			require.NotContains(t, input.AuthParameters, "SECRET_HASH")
+			return &cognitoidentityprovider.AdminInitiateAuthOutput{
+				AuthenticationResult: &types.AuthenticationResultType{AccessToken: aws.String("access")},
+			}, nil
+		}).Times(2)
+	mockClient.EXPECT().RevokeToken(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, input *cognitoidentityprovider.RevokeTokenInput, _ ...func(*cognitoidentityprovider.Options)) (*cognitoidentityprovider.RevokeTokenOutput, error) {
+			require.Nil(t, input.ClientSecret)
+			return &cognitoidentityprovider.RevokeTokenOutput{}, nil
+		})
+
+	_, err := repo.Login(context.Background(), "test-user", "password")
+	require.NoError(t, err)
+	_, err = repo.RefreshToken(context.Background(), "refresh-token", "test-user")
+	require.NoError(t, err)
+	require.NoError(t, repo.Logout(context.Background(), "refresh-token"))
+}

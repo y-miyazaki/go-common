@@ -324,8 +324,8 @@ function cleanup {
     fi
 
     # Also clean up any session-manager-plugin processes on our port
-    # A dry run started no session: never kill one the developer opened on this port
-    if [ -n "${LOCAL_PORT}" ] && [ "${DRY_RUN}" != true ]; then
+    # Without a session of our own (dry run, early failure) never kill one the developer opened on this port
+    if [ -n "${SSM_PID}" ] && [ -n "${LOCAL_PORT}" ] && [ "${DRY_RUN}" != true ]; then
         local remaining_pids
         remaining_pids=$(pgrep -f "session-manager-plugin.*${LOCAL_PORT}" 2> /dev/null || true)
         if [ -n "${remaining_pids}" ]; then

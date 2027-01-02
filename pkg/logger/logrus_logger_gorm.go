@@ -47,7 +47,6 @@ type GormConfig struct {
 
 // Gorm struct.
 type Gorm struct {
-	l          *logrus.Logger // nolint:unused // logger instance kept for potential future use
 	e          *logrus.Entry
 	gormConfig *GormConfig
 }
@@ -83,7 +82,6 @@ func NewLoggerGorm(c *GormSetting) *Gorm {
 	}
 
 	return &Gorm{
-		l:          l,
 		e:          l.WithFields(logrus.Fields{}),
 		gormConfig: gormConfig,
 	}

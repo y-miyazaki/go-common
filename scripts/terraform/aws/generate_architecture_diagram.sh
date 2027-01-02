@@ -874,7 +874,7 @@ EOF
 
     VPCHierarchical_${safe_region}_${vpc_counter}:
       Type: AWS::EC2::VPC
-      Title: $vpc_name
+      Title: $(yaml_quote "$vpc_name")
 EOF
 
                         # Add children if subnets exist
@@ -970,7 +970,7 @@ EOF
 
     Subnet_${safe_region}_${vpc_counter}_${subnet_counter}:
       Type: AWS::EC2::Subnet
-      Title: $subnet_name
+      Title: $(yaml_quote "$subnet_name")
 EOF
 
                                     # Add all children if they exist
@@ -1002,7 +1002,7 @@ EOF
 
     EC2Hierarchical_${safe_region}_${vpc_counter}_${subnet_counter}_${ec2_counter}:
       Type: AWS::EC2::Instance
-      Title: $instance_name
+      Title: $(yaml_quote "$instance_name")
 EOF
                                                 ec2_counter=$((ec2_counter + 1))
                                             fi
@@ -1236,6 +1236,26 @@ function update_git_repository {
     else
         log "INFO" "Manual environment detected, commit completed (not pushing)"
     fi
+}
+
+#######################################
+# yaml_quote: Quote free text (AWS tag values) as a YAML single-quoted scalar
+#
+# Globals:
+#   None
+#
+# Arguments:
+#   $1 - Text to quote
+#
+# Outputs:
+#   STDOUT: the quoted text on one line
+#
+# Returns:
+#   0
+#######################################
+function yaml_quote {
+    local text=${1//$'\n'/ } quote="'"
+    printf "'%s'" "${text//$quote/$quote$quote}"
 }
 
 #######################################

@@ -882,7 +882,7 @@ function run_go_mod_tidy {
         cp go.mod "$backup_dir/go.mod"
         [[ -f go.sum ]] && cp go.sum "$backup_dir/go.sum"
         if go mod tidy && diff -q go.mod "$backup_dir/go.mod" > /dev/null \
-            && { [[ ! -f $backup_dir/go.sum ]] || diff -q go.sum "$backup_dir/go.sum" > /dev/null; }; then
+            && { [[ ! -f $backup_dir/go.sum && ! -f go.sum ]] || diff -q go.sum "$backup_dir/go.sum" > /dev/null 2>&1; }; then
             log "INFO" "go.mod and go.sum are tidy (dir=$mod_dir)"
         else
             log "ERROR" "go.mod/go.sum are not tidy (dir=$mod_dir). Run with --fix or 'go mod tidy'"
@@ -890,7 +890,11 @@ function run_go_mod_tidy {
             MOD_TIDY_FAILED=1
         fi
         cp "$backup_dir/go.mod" go.mod
-        [[ -f $backup_dir/go.sum ]] && cp "$backup_dir/go.sum" go.sum
+        if [[ -f $backup_dir/go.sum ]]; then
+            cp "$backup_dir/go.sum" go.sum
+        else
+            rm -f go.sum
+        fi
         rm -rf "$backup_dir"
     fi
     popd > /dev/null || true

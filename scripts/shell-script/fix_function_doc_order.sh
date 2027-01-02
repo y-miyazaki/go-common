@@ -521,7 +521,7 @@ function reorder_doc_block {
         for entry in "${current_section[@]}"; do
             serialized+="${entry}"$'\n'
         done
-        canon_lines["$current_name"]="$serialized"
+        canon_lines["$current_name"]+="$serialized"
     }
 
     for line in "${lines[@]}"; do

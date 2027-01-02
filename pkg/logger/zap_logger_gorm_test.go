@@ -1,6 +1,10 @@
 package logger
 
 import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -190,5 +194,27 @@ func TestNewZapGormLoggerSlowQuery(t *testing.T) {
 
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Errorf("there were unfulfilled expectations: %s", err)
+	}
+}
+
+func TestNewZapLoggerGorm_ConfigWithoutEncodingStillLogs(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "gorm.log")
+	l := NewZapLoggerGorm(&GormZapSetting{
+		Config: &zap.Config{
+			Level:         zap.NewAtomicLevelAt(zap.InfoLevel),
+			OutputPaths:   []string{path},
+			EncoderConfig: zap.NewProductionEncoderConfig(),
+		},
+	})
+	l.Error(context.Background(), "query failed")
+
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile(%q) unexpected error: %v", path, err)
+	}
+	if !strings.Contains(string(got), "query failed") {
+		t.Fatalf("log = %q, want it to contain %q", got, "query failed")
 	}
 }

@@ -31,6 +31,8 @@ KEY_RE = re.compile(
     r"|\$\{\{.*?\}\}"
     r"):(?:\s+(.*))?$"
 )
+# A key whose value opens a block scalar (`run: |`, `- script: >-`); group 1 ends at the key's column
+BLOCK_SCALAR_RE = re.compile(r"^( *(?:- +)*)[^#]*?: +[|>][0-9+-]*(?: +#.*)?$")
 
 
 def parse_block(lines: list[str], start: int, header_indent: int) -> tuple[list[tuple[str, list[str]]], int]:
@@ -117,8 +119,28 @@ def line_indent_and_header(line: str) -> tuple[int, str]:
     return indent, header
 
 
+def block_scalar_lines(lines: list[str]) -> set[int]:
+    """Return the indexes of block scalar content: string data, never map headers."""
+    inside: set[int] = set()
+    column: int | None = None
+    for i, line in enumerate(lines):
+        if column is not None:
+            if not line.strip() or len(line) - len(line.lstrip(" ")) > column:
+                inside.add(i)
+                continue
+            column = None
+        match = BLOCK_SCALAR_RE.match(line.rstrip("\r\n"))
+        if match:
+            column = len(match.group(1))
+    return inside
+
+
 def sort_maps_in_text(text: str) -> str:
+    # Reordering moves whole lines, so the last one needs a newline too
+    if text and not text.endswith("\n"):
+        return sort_maps_in_text(text + "\n")[:-1]
     lines = text.splitlines(keepends=True)
+    scalar = block_scalar_lines(lines)
     out: list[str] = []
     i = 0
     n = len(lines)
@@ -127,7 +149,7 @@ def sort_maps_in_text(text: str) -> str:
         line = lines[i]
         indent, header = line_indent_and_header(line)
 
-        if header in MAP_HEADERS:
+        if header in MAP_HEADERS and i not in scalar:
             out.append(line)
             entries, next_i = parse_block(lines, i + 1, indent)
             for _, entry_lines in sorted(entries, key=lambda item: item[0]):
@@ -143,6 +165,7 @@ def sort_maps_in_text(text: str) -> str:
 
 def check_maps_in_text(text: str, path: str) -> list[str]:
     lines = text.splitlines(keepends=True)
+    scalar = block_scalar_lines(lines)
     errors: list[str] = []
     i = 0
     n = len(lines)
@@ -151,7 +174,7 @@ def check_maps_in_text(text: str, path: str) -> list[str]:
         line = lines[i]
         indent, header = line_indent_and_header(line)
 
-        if header in MAP_HEADERS:
+        if header in MAP_HEADERS and i not in scalar:
             header_line = i + 1
             entries, next_i = parse_block(lines, i + 1, indent)
             keys = [key for key, _ in entries if key]
@@ -204,6 +227,7 @@ def write_atomically(path: Path, text: str) -> None:
     Writes to a temporary file in the same directory (same filesystem, so ``os.replace``
     is atomic) and carries the original file mode over.
     """
+    path = path.resolve()  # write through a symlink instead of replacing the link with a file
     handle = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed by `with handle` below; delete=False keeps it for the replace
         "w", encoding="utf-8", newline="", dir=path.parent, prefix=f".{path.name}.", delete=False
     )

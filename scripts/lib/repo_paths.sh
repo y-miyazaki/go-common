@@ -412,13 +412,13 @@ function repo_list_extra_prune_roots {
             trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
             [[ -z ${trimmed} ]] && continue
             trimmed="${trimmed#./}"
-            printf '%s\n' "${trimmed}"
+            printf '%s\n' "${trimmed%/}"
         done < <(printf '%s' "${csv}" | tr ',' '\n')
     fi
     for extra in "${call_extras[@]}"; do
         [[ -z ${extra} ]] && continue
         extra="${extra#./}"
-        printf '%s\n' "${extra}"
+        printf '%s\n' "${extra%/}"
     done
 }
 

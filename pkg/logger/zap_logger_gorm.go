@@ -55,10 +55,7 @@ func NewZapLoggerGorm(c *GormZapSetting) *GormZap {
 		cfg = *c.Config
 	}
 
-	l, err := cfg.Build()
-	if err != nil {
-		l = zap.NewNop()
-	}
+	l := buildZapLogger(&cfg)
 
 	gormConfig := &GormConfig{LogLevel: Info}
 	if c != nil && c.GormConfig != nil {

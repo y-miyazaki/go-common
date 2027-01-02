@@ -59,7 +59,7 @@ Return the report in [references/common-output-format.md](references/common-outp
 1. List open PRs and keep the ones in scope (SCOPE). A PR opened after this listing is left to the next run.
 2. For each PR, run the mechanical checks (GATE). A failed check holds the PR; skip its judgment.
 3. For each remaining PR, read the diff and the upstream release notes (public ones as web pages, not with `gh`) and judge it with [category-judgment.md](references/category-judgment.md).
-4. In `apply` mode, merge each passing PR that meets the MERGE checks with `scripts/merge.sh` (in this skill's directory), in ascending PR number order (with `approve`, approve that commit first when, once its checks have finished, it still lacks a required approval; do not wait for another approver). Use the merge method of the repository's recently merged PRs, among the methods it allows. After each merge, have Renovate rebase each remaining passing PR and wait for it (MERGE-03), then repeat steps 2 and 3 on the new head.
+4. In `apply` mode, merge each passing PR that meets the MERGE checks with `scripts/merge.sh` (in this skill's directory), in ascending PR number order (with `approve`, approve that commit first when, once its checks have finished, it still lacks a required approval; do not wait for another approver). Use the merge method of the repository's recently merged PRs, among the methods it allows. Have Renovate rebase each passing PR that is behind its base, both before the first merge and after each merge, and wait for it (MERGE-03), then repeat steps 2 and 3 on the new head.
 5. Report every merged, held and unconfirmed PR.
 
 ### Error Handling

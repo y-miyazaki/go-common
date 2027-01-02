@@ -7,8 +7,8 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// stackTracer is an interface for errors that carry a stack trace,
-// compatible with github.com/pkg/errors.
+// stackTracer is an interface for errors that carry a stack trace.
+// Errors from github.com/pkg/errors do not satisfy it: their StackTrace returns errors.StackTrace.
 type stackTracer interface {
 	StackTrace() fmt.Formatter
 }

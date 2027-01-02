@@ -19,6 +19,12 @@ func NewZapLogger(config *zap.Config) *ZapLogger {
 		cfg = *config
 	}
 
+	return &ZapLogger{Logger: buildZapLogger(&cfg)}
+}
+
+// buildZapLogger fills the empty Encoding and output paths of cfg and builds it.
+// It returns a no-op logger when cfg cannot be built.
+func buildZapLogger(cfg *zap.Config) *zap.Logger {
 	// Encoding
 	if cfg.Encoding == "" {
 		cfg.Encoding = "json"
@@ -38,7 +44,7 @@ func NewZapLogger(config *zap.Config) *ZapLogger {
 	if err != nil {
 		logger = zap.NewNop()
 	}
-	return &ZapLogger{Logger: logger}
+	return logger
 }
 
 // DPanic outputs panic log.

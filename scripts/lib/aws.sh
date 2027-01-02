@@ -325,7 +325,8 @@ function aws_safe_exec {
 #######################################
 function check_aws_credentials {
     local identity
-    identity=$(aws sts get-caller-identity --query 'Arn' --output text 2> /dev/null)
+    # A failing call must reach the log below instead of ending a set -e caller here
+    identity=$(aws sts get-caller-identity --query 'Arn' --output text 2> /dev/null) || identity=""
     if [[ -z $identity || $identity == "null" ]]; then
         log "ERROR" "AWS credentials are not set or invalid."
         return 1

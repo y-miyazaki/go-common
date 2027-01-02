@@ -273,7 +273,7 @@ func (r *AWSS3Repository) GetObject(bucket, key string) (*s3.GetObjectOutput, er
 	return out, nil
 }
 
-// GetPresignedURL creates a Pre-Singed URL.
+// GetPresignedURL creates a pre-signed URL.
 // https://docs.aws.amazon.com/sdk-for-go/v1/developer-guide/s3-example-presigned-urls.html
 func (r *AWSS3Repository) GetPresignedURL(bucket, key string, expire time.Duration) (*v4.PresignedHTTPRequest, error) {
 	// Use provided expire duration, default to 1 minute when zero

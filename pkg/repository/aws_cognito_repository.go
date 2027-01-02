@@ -118,7 +118,7 @@ func (r *AWSCognitoRepository) ConfirmForgotPassword(ctx context.Context, userna
 		ConfirmationCode: aws.String(confirmationCode),
 	}
 	// Cognito requires the hash when the client has a secret and rejects it when the client has none.
-	if r.userPoolClientSecret != "" { // pragma: allowlist-secret
+	if r.hasClientSecret() {
 		in.SecretHash = aws.String(r.getSecretHash(username))
 	}
 	_, err := r.Client.ConfirmForgotPassword(ctx, in)
@@ -178,15 +178,16 @@ func (r *AWSCognitoRepository) GetUser(ctx context.Context, username string) (*c
 // It returns ErrAWSCognitoAuthenticationResultNotFound when Cognito returns no tokens,
 // for example because it requires a challenge such as NEW_PASSWORD_REQUIRED.
 func (r *AWSCognitoRepository) Login(ctx context.Context, username, password string) (AWSCognitoToken, error) {
+	params := map[string]string{
+		"USERNAME": username,
+		"PASSWORD": password, // pragma: allowlist-secret
+	}
+	r.addSecretHash(params, username)
 	res, err := r.Client.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
-		AuthFlow:   types.AuthFlowTypeAdminUserPasswordAuth,
-		ClientId:   aws.String(r.userPoolClientID),
-		UserPoolId: aws.String(r.userPoolID),
-		AuthParameters: map[string]string{
-			"USERNAME":    username,
-			"PASSWORD":    password, // pragma: allowlist-secret
-			"SECRET_HASH": r.getSecretHash(username),
-		},
+		AuthFlow:       types.AuthFlowTypeAdminUserPasswordAuth,
+		ClientId:       aws.String(r.userPoolClientID),
+		UserPoolId:     aws.String(r.userPoolID),
+		AuthParameters: params,
 	})
 	if err != nil {
 		return AWSCognitoToken{}, fmt.Errorf("cognito AdminInitiateAuth: %w", err)
@@ -204,11 +205,15 @@ func (r *AWSCognitoRepository) Login(ctx context.Context, username, password str
 
 // Logout logs out of Cognito.
 func (r *AWSCognitoRepository) Logout(ctx context.Context, refreshToken string) error {
-	_, err := r.Client.RevokeToken(ctx, &cognitoidentityprovider.RevokeTokenInput{
-		ClientId:     aws.String(r.userPoolClientID),
-		Token:        aws.String(refreshToken),
-		ClientSecret: aws.String(r.userPoolClientSecret),
-	})
+	in := &cognitoidentityprovider.RevokeTokenInput{
+		ClientId: aws.String(r.userPoolClientID),
+		Token:    aws.String(refreshToken),
+	}
+	// RevokeToken rejects an empty ClientSecret: send it only when the client has one.
+	if r.hasClientSecret() {
+		in.ClientSecret = aws.String(r.userPoolClientSecret)
+	}
+	_, err := r.Client.RevokeToken(ctx, in)
 	if err != nil {
 		return fmt.Errorf("cognito RevokeToken: %w", err)
 	}
@@ -218,14 +223,13 @@ func (r *AWSCognitoRepository) Logout(ctx context.Context, refreshToken string) 
 // RefreshToken gets a new access token with refreshToken.
 // It returns ErrAWSCognitoAuthenticationResultNotFound when Cognito returns no access token.
 func (r *AWSCognitoRepository) RefreshToken(ctx context.Context, refreshToken, username string) (AWSCognitoToken, error) {
+	params := map[string]string{"REFRESH_TOKEN": refreshToken}
+	r.addSecretHash(params, username)
 	res, err := r.Client.AdminInitiateAuth(ctx, &cognitoidentityprovider.AdminInitiateAuthInput{
-		AuthFlow:   types.AuthFlowTypeRefreshTokenAuth,
-		ClientId:   aws.String(r.userPoolClientID),
-		UserPoolId: aws.String(r.userPoolID),
-		AuthParameters: map[string]string{
-			"REFRESH_TOKEN": refreshToken,
-			"SECRET_HASH":   r.getSecretHash(username),
-		},
+		AuthFlow:       types.AuthFlowTypeRefreshTokenAuth,
+		ClientId:       aws.String(r.userPoolClientID),
+		UserPoolId:     aws.String(r.userPoolID),
+		AuthParameters: params,
 	})
 	if err != nil {
 		return AWSCognitoToken{}, fmt.Errorf("cognito AdminInitiateAuth(refresh): %w", err)
@@ -267,6 +271,13 @@ func (r *AWSCognitoRepository) SetUserPassword(ctx context.Context, username, pa
 	return nil
 }
 
+// addSecretHash adds SECRET_HASH to params when the app client has a secret.
+func (r *AWSCognitoRepository) addSecretHash(params map[string]string, username string) {
+	if r.hasClientSecret() {
+		params["SECRET_HASH"] = r.getSecretHash(username)
+	}
+}
+
 // getAccessToken gets the access token.
 func (*AWSCognitoRepository) getAccessToken(authorizationHeader string) (string, error) {
 	if authorizationHeader == "" {
@@ -291,4 +302,9 @@ func (r *AWSCognitoRepository) getSecretHash(username string) string {
 	}
 
 	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// hasClientSecret reports whether the app client has a secret.
+func (r *AWSCognitoRepository) hasClientSecret() bool {
+	return r.userPoolClientSecret != "" // pragma: allowlist-secret
 }

@@ -279,6 +279,13 @@ function parse_arguments {
         pushd "$WORKSPACE_ROOT" > /dev/null || error_exit "Cannot change directory to $WORKSPACE_ROOT"
         local -a scopes=()
         local scope
+        if [[ $SKIP_TESTS != "true" ]]; then
+            for scope in ${TEST_PATHS[@]+"${TEST_PATHS[@]}"}; do
+                if [[ ! -e "$(resolve_user_search_path "$scope")" ]]; then
+                    error_exit "Path does not exist: $scope"
+                fi
+            done
+        fi
         if [[ ${#SEARCH_PATHS[@]} -gt 0 ]]; then
             scopes=("${SEARCH_PATHS[@]}")
             for scope in "${scopes[@]}"; do
@@ -1986,6 +1993,7 @@ function validate_function_order {
             if (line == heredoc) { heredoc = "" }
             next
         }
+        /^[ \t]*#/ { next }
         /^(function[ \t]+)?[A-Za-z_][A-Za-z0-9_]*[ \t]*(\(\))?[ \t]*\{[ \t]*$/ {
             name = $0
             sub(/^function[ \t]+/, "", name)
@@ -2244,33 +2252,26 @@ function validate_shebang {
         custom_log "WARN" "⚠️  Missing or invalid shebang: $script_name"
         if [[ $AUTO_FIX == "true" ]]; then
             custom_log "INFO" "Auto-fixing shebang for: $script_name"
-            # Create backup and add shebang with error handling
-            if ! cp "$script" "$script.bak"; then
-                custom_log "ERROR" "Failed to create backup: $script_name"
+            # A unique temp file next to the script: never clobbers an existing file, and mv stays atomic
+            local tmp_file
+            if ! tmp_file="$(mktemp "$script.XXXXXX")"; then
+                custom_log "ERROR" "Failed to create temp file: $script_name"
                 return 1
             fi
-            if ! echo "#!/bin/bash" > "$script.tmp"; then
+            if ! { echo "#!/bin/bash" && cat "$script"; } > "$tmp_file"; then
                 custom_log "ERROR" "Failed to write temp file: $script_name"
-                rm -f "$script.bak"
+                rm -f "$tmp_file"
                 return 1
             fi
-            if ! cat "$script.bak" >> "$script.tmp"; then
-                custom_log "ERROR" "Failed to append content: $script_name"
-                rm -f "$script.bak" "$script.tmp"
-                return 1
-            fi
-            # The new file is created under umask 027; keep the original mode (e.g. the exec bit)
-            if ! chmod --reference="$script" "$script.tmp" 2> /dev/null && ! chmod "$(stat -f '%Lp' "$script" 2> /dev/null)" "$script.tmp" 2> /dev/null; then
+            # mktemp creates the file 0600; keep the original mode (e.g. the exec bit)
+            if ! chmod --reference="$script" "$tmp_file" 2> /dev/null && ! chmod "$(stat -f '%Lp' "$script" 2> /dev/null)" "$tmp_file" 2> /dev/null; then
                 custom_log "WARN" "Could not preserve file mode: $script_name"
             fi
-            if ! mv "$script.tmp" "$script"; then
+            if ! mv "$tmp_file" "$script"; then
                 custom_log "ERROR" "Failed to replace original file: $script_name"
-                rm -f "$script.tmp"
-                # Restore from backup
-                mv "$script.bak" "$script" 2> /dev/null
+                rm -f "$tmp_file"
                 return 1
             fi
-            rm -f "$script.bak"
             custom_log "INFO" "✅ Added shebang to: $script_name"
             return 0
         fi
@@ -2407,6 +2408,8 @@ function main {
             if [[ $SKIP_TESTS == "true" || ${#TEST_PATHS[@]} -gt 0 ]]; then
                 :
             else
+                print_validation_result shell-script "$SECONDS" \
+                    "scripts=SKIP|no shell scripts found" "bats=SKIP|no shell scripts found" || true
                 exit 0
             fi
         else

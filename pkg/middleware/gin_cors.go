@@ -133,7 +133,7 @@ func convert(s []string, c converter) []string {
 }
 
 func (cs *GinCorsConfig) validateMethodOptions() bool {
-	return slices.Contains(cs.AllowMethods, "OPTIONS")
+	return slices.Contains(normalize(cs.AllowMethods), "options")
 }
 
 func (cs *GinCorsConfig) validateOrigin(origin string) bool {

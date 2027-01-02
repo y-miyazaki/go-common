@@ -262,8 +262,18 @@ def reorder_body(
     if alphabetical:
         rest.sort(key=lambda a: a.name)
     lifecycle = [b for b in blocks if b.name == LIFECYCLE]
-    other_names = list(dict.fromkeys(b.name for b in blocks if b.name != LIFECYCLE))
-    other_blocks = [b for name in other_names for b in blocks if b.name == name]
+    static = {b.name for b in blocks}
+
+    def group(block: Item) -> str:
+        # `dynamic "x"` next to static `x` blocks builds the same list, so their relative order must hold.
+        if block.name == "dynamic":
+            label = re.search(r'^\s*dynamic\s+"?([\w-]+)', "\n".join(block.lines), re.MULTILINE)
+            if label and label.group(1) in static:
+                return label.group(1)
+        return block.name
+
+    other_names = list(dict.fromkeys(group(b) for b in blocks if b.name != LIFECYCLE))
+    other_blocks = [b for name in other_names for b in blocks if b.name != LIFECYCLE and group(b) == name]
 
     desired = head + source + meta + rest + other_blocks + lifecycle + tail
     if [id(x) for x in desired] == [id(x) for x in items] and (has_section_comment or blocks_separated(items)):
@@ -376,7 +386,8 @@ def write_atomically(path: Path, text: str) -> None:
     The text goes to a temporary file in the same directory (same filesystem, so the
     final ``os.replace`` is atomic) and the original file mode is carried over.
     """
-    directory = path.parent if str(path.parent) else Path()
+    path = path.resolve()  # write through a symlink instead of replacing the link with a file
+    directory = path.parent
     handle = tempfile.NamedTemporaryFile(  # noqa: SIM115 - closed by `with handle` below; delete=False keeps it for the replace
         "w", encoding="utf-8", newline="", dir=directory, prefix=f".{path.name}.", delete=False
     )

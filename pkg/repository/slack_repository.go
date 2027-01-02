@@ -35,7 +35,7 @@ func NewSlackRepositoryWithInterface(client SlackClientInterface, channelID stri
 }
 
 // PostMessage sends a message to a channel.
-// Message is escaped by default according to https://api.slack.com/docs/formatting
+// The options are passed on as is: escape untrusted text yourself (see package slackfmt).
 // Use http://davestevens.github.io/slack-message-builder/ to help crafting your message.
 func (r *SlackRepository) PostMessage(options ...slack.MsgOption) error {
 	_, _, err := r.Client.PostMessage(r.channelID, options...)
@@ -46,7 +46,7 @@ func (r *SlackRepository) PostMessage(options ...slack.MsgOption) error {
 }
 
 // PostMessageAttachment sends a message to a channel.
-// Message is escaped by default according to https://api.slack.com/docs/formatting
+// The attachment is not escaped: escape untrusted text yourself (see package slackfmt).
 // Use http://davestevens.github.io/slack-message-builder/ to help crafting your message.
 func (r *SlackRepository) PostMessageAttachment(attachment *slack.Attachment) error {
 	// text
@@ -61,7 +61,7 @@ func (r *SlackRepository) PostMessageAttachment(attachment *slack.Attachment) er
 }
 
 // PostMessageText sends a message to a channel.
-// Message is escaped by default according to https://api.slack.com/docs/formatting
+// Text is escaped according to https://api.slack.com/docs/formatting
 // Use http://davestevens.github.io/slack-message-builder/ to help crafting your message.
 func (r *SlackRepository) PostMessageText(text string) error {
 	// text
