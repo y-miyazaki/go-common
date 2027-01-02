@@ -153,6 +153,8 @@ Both functions panic on an unsupported value, and `NewConfigFile` also panics wh
 
 The logrus logger redacts values of sensitive keys (such as `password`, `token`, or `clientIP`) passed to `WithField` and `WithFields`. Set `AllowSensitive` in `logger.LoggerConfig` to output them as is.
 
+The request logs of `middleware.GinHTTPLogger`, `middleware.GinHTTPZapLogger`, and the `pkg/transport` transports pass URLs through `logger.SanitizeURL` or `logger.SanitizeURLString`; the Gin middleware also does so for the `Referer` header. A user-info password, the fragment, and query values that look like credentials or signatures are redacted. `AllowSensitive` does not change this.
+
 `middleware.GinCors` takes a `middleware.GinCorsConfig`. It responds with 403 to a request whose `Origin` header is not in `AllowOrigins`, unless `AllowAllOrigins` is set. It answers a preflight request with 204 only when `AllowMethods` includes `OPTIONS`; otherwise the request goes on to the next handler. `middleware.DefaultConfig()` sets no origins, so set `AllowOrigins` before you use it.
 
 ## Development
